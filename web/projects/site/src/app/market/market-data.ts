@@ -5,7 +5,7 @@ import { OrgApi } from '../org/org-api';
 import { RaceApi } from '../race/race-api';
 import { SESSION_STORAGE } from '../session/session-storage';
 import { MarketApi } from './market-api';
-import { boardHorses, historyComplete, marketRace, pollWaiting } from './market-shared';
+import { boardHorses, historyComplete, latestSnapshot, marketRace, pollWaiting } from './market-shared';
 
 const MINUTE_MS = 60_000;
 const SLOW_MS = 10 * MINUTE_MS;
@@ -80,6 +80,7 @@ export class MarketData {
     loader: (code: string) => this.raceApi.race(code),
     intervalMs: MINUTE_MS,
     until: () => true,
+    stopOnError: (e) => isCode(e, 'RACE_NOT_FOUND'),
   });
   // The code followed to its org; another mismatch there is not-found, never another redirect.
   private readonly followed = signal<{ code: string; org: string } | null>(null);
@@ -158,12 +159,9 @@ export class MarketData {
     computation: (src, prev) => src.snap ?? (prev && prev.source.code === src.code ? prev.value : null),
   });
 
-  // Final prices are the last recorded snapshot (the last live one until history answers); live ones are the latest poll.
+  // Final prices are the newer of the last live snapshot and the last history row; live ones are the latest poll.
   private readonly snapshot = computed<MarketSnapshot | null>(() => {
-    if (this.finished()) {
-      const history = this.history();
-      return history ? (history.at(-1) ?? null) : this.lastLive();
-    }
+    if (this.finished()) return latestSnapshot(this.lastLive(), this.history());
     return this.marketsPoll.value()?.open ? this.lastLive() : null;
   });
 

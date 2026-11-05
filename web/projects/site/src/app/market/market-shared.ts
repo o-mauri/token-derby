@@ -29,6 +29,13 @@ export function boardHorses(race: GetRaceResponse | null): BoardHorse[] {
   }));
 }
 
+/** The newer of the last live snapshot and the last history row, by bucket; either may be missing. */
+export function latestSnapshot(live: MarketSnapshot | null | undefined, history: readonly MarketSnapshot[] | null | undefined): MarketSnapshot | null {
+  const last = history?.at(-1) ?? null;
+  if (!live) return last;
+  return last && last.bucket >= live.bucket ? last : live;
+}
+
 /** True once a finished race's history holds its final row (stamped in the finish's minute, as the API does: the earlier of end and ended_at), or the API's final window has passed. */
 export function historyComplete(history: readonly MarketSnapshot[], race: { end_time: string; ended_at?: string }, nowMs: number): boolean {
   const end = Date.parse(race.end_time);

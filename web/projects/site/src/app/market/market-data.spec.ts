@@ -90,10 +90,20 @@ describe('MarketData when a live race finishes', () => {
 
   it('switches to the final prices when the history arrives', async () => {
     const { data, leader, answer, settle } = await finishing();
-    answer().resolve(marketHistory());
+    const final = MARKET_PRICES.map((p) => (p.horse_id === 'h3' ? { ...p, win: 0.9 } : p.joined ? { ...p, win: 0.03 } : p));
+    answer().resolve({ history: [...marketHistory().history, marketSnapshot(Math.floor(Date.now() / 60_000), final, [])] });
     await settle(1);
     expect(data.state()).toBe('board');
     expect(leader()).toBe('h3');
+  });
+
+  it('keeps the last live prices when the history that arrives ends before them', async () => {
+    const { data, leader, answer, settle } = await finishing();
+    answer().resolve(marketHistory());
+    await settle(1);
+    expect(data.history()?.length).toBe(3);
+    expect(data.state()).toBe('board');
+    expect(leader()).toBe('h1');
   });
 
   it('keeps the board when the final history fails', async () => {
@@ -241,6 +251,17 @@ describe('MarketData', () => {
     for (let i = 0; i < 5; i++) await settle(1);
     expect(data.redirect()).toEqual({ org: 'Quietco', code: 'XYZ' });
     expect(data.notFound()).toBeNull();
+  });
+
+  it('stops looking up a code the API says does not exist', async () => {
+    const { data, f, settle } = await setup((fk) => {
+      fk.races = (org) => Promise.resolve(marketRaces(org, []));
+      fk.race = () => Promise.reject(new ApiError('RACE_NOT_FOUND', 'no', 404));
+    }, new MemoryStorage(), 'XYZ');
+    expect(data.notFound()).toEqual({ race: 'XYZ' });
+    const calls = f.calls.race;
+    await settle(5 * 60_000);
+    expect(f.calls.race).toBe(calls);
   });
 
   it('names the org when it does not exist', async () => {

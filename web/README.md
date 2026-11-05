@@ -81,8 +81,8 @@ npm run e2e:ui   # Playwright's UI mode, against the last build
 Win, podium and division prices for a race, simulated from the live field.
 
 - `/market` picks an org, `/market/:org` shows its live (else latest finished) race, `/market/:org/:code` a specific race, and `/market/:org/:code/:market` one market's price chart. Pages live in `projects/site/src/app/market/`; the shared `MarketData` is provided by `MarketShell`.
-- The org dashboard's MARKET panel shows the live race's top three and a win-price chart, and links to its board.
-- Prices come from a per-minute tick: `TickFn` runs the schedules, leagues, digests and markets jobs every minute, and the markets job writes a snapshot every 5 minutes (kept 14 days). A failing race doesn't stop the other jobs.
+- The org dashboard's MARKET panel shows the live race's runners in win order (as many as fit) and a win-price chart, else the latest finished race at its final prices, else when the next race starts. It links to the board.
+- Prices come from a per-minute tick: `TickFn` runs the schedules, leagues, digests and markets jobs every minute, and the markets job writes the current snapshot every minute, a history row every 5 minutes and one final row at the finish (history is kept 14 days). A failing job or race doesn't stop the others.
 - Two public endpoints: `GET /api/races/:join_code/markets` (latest prices, or when the market opens) and `GET /api/races/:join_code/markets/history` (every snapshot, oldest first). Not-joined runners are only sent to org members.
 - Previews: `/preview-market` (picker), `/preview-market/live`, `/finished`, `/not-open`, `/no-history` and `/chart`; `/preview-org` shows the panel live, final and empty. Dev builds only.
 - Market pages are v2-only: v1 shows "Only on the new site", and "Use v1" leaves for `/`.

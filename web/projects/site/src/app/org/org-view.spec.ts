@@ -281,8 +281,12 @@ describe('marketPanelView', () => {
     expect(v.runners[0]!.horse.horse_id).toBe('a');
   });
 
-  it('says there is no history for a finished race with an empty history', () => {
-    expect(marketPanelView([done, next], undefined, [], HORSES, NOW)).toEqual({ kind: 'no-history', code: 'DONE' });
+  it('points at the next race when the finished race has an empty history', () => {
+    expect(marketPanelView([done, next], undefined, [], HORSES, NOW)).toEqual({ kind: 'next', startsAt: next.start_time });
+  });
+
+  it('says no race is scheduled when the finished race has an empty history and nothing is pending', () => {
+    expect(marketPanelView([done], undefined, [], HORSES, NOW)).toEqual({ kind: 'next', startsAt: null });
   });
 
   it('points at the next race when none has ever run, or at nothing', () => {
@@ -299,9 +303,15 @@ describe('marketPanelView', () => {
     expect(v.runners).toHaveLength(4);
   });
 
-  it('has no view yet for a finished race whose history has not answered, but says so once it answers empty', () => {
-    expect(marketPanelView([done], undefined, undefined, HORSES, NOW)).toBeNull();
-    expect(marketPanelView([done], undefined, [], HORSES, NOW)).toEqual({ kind: 'no-history', code: 'DONE' });
+  it('has no view yet for a finished race whose history has not answered, then moves on once it answers empty', () => {
+    expect(marketPanelView([done, next], undefined, undefined, HORSES, NOW)).toBeNull();
+    expect(marketPanelView([done, next], undefined, [], HORSES, NOW)).toEqual({ kind: 'next', startsAt: next.start_time });
+  });
+
+  it('shows the last open snapshot when it is newer than the last history row', () => {
+    const v = must([done], open(snap(12, { a: 0.1, b: 0.8 })), [snap(10, { a: 0.7, b: 0.2 })], HORSES, NOW);
+    if (v.kind !== 'final') throw new Error('expected final');
+    expect(v.runners[0]!.horse.horse_id).toBe('b');
   });
 
   it('keeps the last open snapshot on show after the race ends, until history catches up', () => {

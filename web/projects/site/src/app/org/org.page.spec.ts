@@ -180,10 +180,22 @@ describe('OrgPage market panel', () => {
     answer(http, { org_name: 'Acme', races: RACES.races.filter((r) => r.status !== 'live') });
     await settle();
     http.match('/api/races/OLD1').forEach((r) => r.flush({ join_code: 'OLD1', status: 'finished', horses: [] }));
-    http.match('/api/races/OLD1/markets/history').forEach((r) => r.flush({ history: [] }));
+    http.match('/api/races/OLD1/markets/history').forEach((r) => r.flush({ history: [SNAPSHOT] }));
     await settle();
     expect(el().querySelector('td-panel.market a')?.getAttribute('href')).toBe('/market/Acme/OLD1');
-    expect(el().querySelector('td-panel.market')?.textContent).toContain('No price history');
+    expect(el().querySelector('td-panel.market td-market-panel')).not.toBeNull();
+  });
+
+  it('points at the next race when the latest finished race has no price history', async () => {
+    const { el, http, settle } = await open('/org/Acme');
+    answer(http, { org_name: 'Acme', races: RACES.races.filter((r) => r.status !== 'live') });
+    await settle();
+    http.match('/api/races/OLD1').forEach((r) => r.flush({ join_code: 'OLD1', status: 'finished', horses: [] }));
+    http.match('/api/races/OLD1/markets/history').forEach((r) => r.flush({ history: [] }));
+    await settle();
+    expect(el().querySelector('td-panel.market a')?.getAttribute('href')).toBe('/market/Acme');
+    expect(el().querySelector('td-panel.market')?.textContent).toContain('Market opens when the next race starts');
+    expect(el().querySelector('td-panel.market')?.textContent).not.toContain('No price history');
   });
 
   it('links to the org\u2019s market page, naming the next race, when none has run', async () => {

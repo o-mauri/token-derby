@@ -6,7 +6,7 @@ import {
   type ResultRow, type StatsPanelView, type UpcomingRow, startsIn, NEUTRAL_HORSE,
 } from '@token-derby/ui';
 import { nextPendingRace } from '../market/market-data';
-import { currentLive, marketRace } from '../market/market-shared';
+import { currentLive, latestSnapshot, marketRace } from '../market/market-shared';
 
 export { boardHorses, currentLive, marketRace } from '../market/market-shared';
 
@@ -222,7 +222,7 @@ function pricedView(kind: 'live' | 'final', code: string, snapshot: MarketSnapsh
 }
 
 /** The MARKET panel: the live race's joined runners in win order, else the latest finished race frozen at its final prices (even with another
- *  race scheduled), else when the next race starts. Null while a finished race's history is still on its way. `markets` is the last open answer, kept past the race's end until history lands. */
+ *  race scheduled), else when the next race starts (also when the finished race has no history). Null while a finished race's history is still on its way. `markets` is the last open answer, kept past the race's end until history lands. */
 export function marketPanelView(
   races: readonly RaceSummary[], markets: GetMarketsResponse | undefined, history: MarketSnapshot[] | undefined, horses: BoardHorse[], nowMs: number,
 ): PanelView | null {
@@ -236,8 +236,11 @@ export function marketPanelView(
   if (live && !markets && !past.length) {
     return { kind: 'opens-in', code, seconds: Math.max(0, Math.round((Date.parse(race.start_time) + MARKET_OPEN_MIN * MINUTE_MS - nowMs) / 1000)) };
   }
-  const latest = open && open.bucket > (past.at(-1)?.bucket ?? -1) ? open : (past.at(-1) ?? open);
-  // A finished race whose history hasn't answered yet has nothing to show, which isn't the same as no history.
-  if (!latest) return history === undefined && !live ? null : { kind: 'no-history', code };
+  const latest = latestSnapshot(open, past);
+  if (!latest) {
+    if (live) return { kind: 'no-history', code };
+    // Null keeps the previous view while history is on its way; an empty answer moves on to the next race.
+    return history === undefined ? null : { kind: 'next', startsAt: nextPendingRace(races, nowMs)?.start_time ?? null };
+  }
   return pricedView(live ? 'live' : 'final', code, latest, past, horses);
 }

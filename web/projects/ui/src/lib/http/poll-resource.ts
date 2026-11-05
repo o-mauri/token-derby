@@ -10,6 +10,8 @@ export type PollOptions<P, T> = {
   intervalMs: number | ((value: T | undefined) => number);
   // Stop polling once a value says so (a finished race).
   until?: (value: T) => boolean;
+  // Stop retrying once an error says so (a code that doesn't exist).
+  stopOnError?: (error: unknown) => boolean;
 };
 
 export type PollResource<T> = {
@@ -48,7 +50,7 @@ export function pollResource<P, T>(opts: PollOptions<P, T>): PollResource<T> {
         if (gen !== generation) return;
         error.set(e);
         status.set('error');
-        timer = setTimeout(() => run(params, gen), wait());
+        if (!opts.stopOnError?.(e)) timer = setTimeout(() => run(params, gen), wait());
       },
     );
   };

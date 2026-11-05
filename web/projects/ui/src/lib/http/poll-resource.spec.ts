@@ -18,6 +18,7 @@ class Host {
     },
     intervalMs: 1000,
     until: (r: Race) => !!r.finished,
+    stopOnError: (e) => e instanceof Error && e.message === 'gone',
   });
 }
 
@@ -71,6 +72,16 @@ describe('pollResource', () => {
     await vi.advanceTimersByTimeAsync(0); await flush();
     await vi.advanceTimersByTimeAsync(5000); await flush();
     expect(f.componentInstance.calls.length).toBe(1);
+  });
+
+  it('stops retrying after an error that says so, keeping the error', async () => {
+    const f = TestBed.createComponent(Host);
+    f.componentInstance.responses.push(() => Promise.reject(new Error('gone')));
+    f.detectChanges();
+    await vi.advanceTimersByTimeAsync(0); await flush();
+    await vi.advanceTimersByTimeAsync(5000); await flush();
+    expect(f.componentInstance.calls.length).toBe(1);
+    expect(f.componentInstance.poll.error()).toEqual(new Error('gone'));
   });
 
   it('restarts for new params and ignores a response for the old ones', async () => {
