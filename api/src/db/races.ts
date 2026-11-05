@@ -3,6 +3,10 @@ import { ddb, TABLE } from './client.js';
 import { raceMetaKey } from './keys.js';
 import type { Race, RaceResult } from '@token-derby/shared';
 
+// Every race carries the marker, so the per-minute tick can find live races across orgs.
+export const RACES_BY_END_INDEX = 'RacesByEndIndex';
+export const RACE_MARKER = 'RACE';
+
 export async function putRace(race: Race, admin_code: string): Promise<void> {
   await ddb.send(new PutCommand({
     TableName: TABLE,
@@ -10,6 +14,7 @@ export async function putRace(race: Race, admin_code: string): Promise<void> {
       ...raceMetaKey(race.race_id),
       ...race,
       admin_code,
+      race_marker: RACE_MARKER,
     },
     ConditionExpression: 'attribute_not_exists(pk)',
   }));
@@ -98,6 +103,24 @@ export async function listRacesByOrgId(org_id: string): Promise<Race[]> {
   return items.map(pickRace);
 }
 
+// Races whose end_time is at or after `iso`; pending ones included, so callers filter on start.
+export async function listRacesEndingAfter(iso: string): Promise<Race[]> {
+  const out: Race[] = [];
+  let ExclusiveStartKey: Record<string, any> | undefined;
+  do {
+    const page = await ddb.send(new QueryCommand({
+      TableName: TABLE,
+      IndexName: RACES_BY_END_INDEX,
+      KeyConditionExpression: 'race_marker = :m AND end_time >= :t',
+      ExpressionAttributeValues: { ':m': RACE_MARKER, ':t': iso },
+      ExclusiveStartKey,
+    }));
+    for (const it of page.Items ?? []) out.push(pickRace(it));
+    ExclusiveStartKey = page.LastEvaluatedKey;
+  } while (ExclusiveStartKey);
+  return out;
+}
+
 /** Sets a finalised race's result; the backfill uses it for races finalised before results were stamped. */
 export async function setRaceResult(race_id: string, result: RaceResult): Promise<void> {
   await ddb.send(new UpdateCommand({
@@ -111,6 +134,6 @@ export async function setRaceResult(race_id: string, result: RaceResult): Promis
 }
 
 function pickRace(item: Record<string, any>): Race {
-  const { pk: _pk, sk: _sk, admin_code: _admin, ...rest } = item;
+  const { pk: _pk, sk: _sk, admin_code: _admin, race_marker: _m, ...rest } = item;
   return rest as Race;
 }

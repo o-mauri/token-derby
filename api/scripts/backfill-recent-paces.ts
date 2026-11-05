@@ -1,10 +1,12 @@
-// One-off: stamp scoring spans from surviving series points, then rebuild every
-// stable horse's recent_paces as raw output per present minute. Dry run unless --apply.
+// One-off: stamp scoring spans from surviving series points, rebuild every stable
+// horse's recent_paces as raw output per present minute, and put races not yet
+// finished on the tick's RacesByEndIndex. Dry run unless --apply.
 import { ScanCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, TABLE } from '../src/db/client.js';
 import { RECENT_PACES_WINDOW, MIN_PACE_RACE_MINUTES } from '@token-derby/shared';
-import { stableHorseKey, horseKey } from '../src/db/keys.js';
+import { stableHorseKey, horseKey, raceMetaKey } from '../src/db/keys.js';
 import { listSeriesPoints } from '../src/db/series.js';
+import { RACE_MARKER } from '../src/db/races.js';
 
 const APPLY = process.argv.includes('--apply');
 // Races from before input was always counted scored output only.
@@ -39,6 +41,21 @@ async function main(): Promise<void> {
     const rid = pk.slice(5);
     if (sk === 'META') meta.set(rid, it);
     else if (sk.startsWith('HORSE#')) horsesByRace.set(rid, [...(horsesByRace.get(rid) ?? []), it]);
+  }
+
+  // Races created before the marker existed would otherwise never be priced by the tick.
+  let marked = 0;
+  const nowMs = Date.now();
+  for (const [rid, m] of meta) {
+    if (m.race_marker || !(Date.parse(m.end_time) > nowMs)) continue;
+    marked++;
+    if (APPLY) {
+      await ddb.send(new UpdateCommand({
+        TableName: TABLE, Key: raceMetaKey(rid),
+        UpdateExpression: 'SET race_marker = :m', ConditionExpression: 'attribute_exists(pk)',
+        ExpressionAttributeValues: { ':m': RACE_MARKER },
+      }));
+    }
   }
 
   let stamped = 0;
@@ -100,7 +117,8 @@ async function main(): Promise<void> {
     }
   }
   if (skipped.length) console.log(`\nskipped ${skipped.length} deleted horse(s): ${skipped.join(', ')}`);
-  console.log(`\nspans ${APPLY ? 'stamped' : 'to stamp'}: ${stamped}`);
+  console.log(`\nraces ${APPLY ? 'marked' : 'to mark'} for the tick: ${marked}`);
+  console.log(`spans ${APPLY ? 'stamped' : 'to stamp'}: ${stamped}`);
   console.log(APPLY ? `wrote ${written} horses` : `dry run: ${paces.size} horses would be written`);
 }
 

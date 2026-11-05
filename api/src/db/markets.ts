@@ -46,6 +46,15 @@ export async function appendHistory(snap: MarketSnapshot, ttlMs: number): Promis
   }));
 }
 
+export async function hasHistoryAt(race_id: string, bucket: number): Promise<boolean> {
+  const { Item } = await ddb.send(new GetCommand({
+    TableName: TABLE,
+    Key: { pk: `${RACE_PK_PREFIX}${race_id}`, sk: historySk(bucket) },
+    ProjectionExpression: 'pk',
+  }));
+  return Boolean(Item);
+}
+
 // Zero-padded bucket in the sort key is what makes begins_with return
 // chronological order — without it, bucket 100 sorts after bucket 1000.
 export async function listHistory(race_id: string): Promise<MarketSnapshot[]> {

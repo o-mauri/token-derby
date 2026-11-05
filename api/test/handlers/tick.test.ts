@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { handler as createOrgHandler } from '../../src/handlers/create-organisation.js';
-import { handler as tick } from '../../src/handlers/schedule-tick.js';
+import { handler as tick, JOBS } from '../../src/handlers/tick.js';
 import { putSchedule } from '../../src/db/schedules.js';
 import { putRaceSettings } from '../../src/db/race-settings.js';
 import { listRacesByOrgId } from '../../src/db/races.js';
@@ -45,7 +45,7 @@ function digestConfig(digest: OrgSlackDigest) {
 
 afterEach(() => { vi.useRealTimers(); slackPost.mockClear(); });
 
-describe('schedule-tick', () => {
+describe('tick: schedules', () => {
   it('creates the day race inside the window and is idempotent', async () => {
     const user = await makeUser('TickOwn');
     const org_id = await createOrg(user, 'TickOrg1');
@@ -245,5 +245,25 @@ describe('schedule-tick', () => {
       await runTick();
       expect(slackPost).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('tick: job runner', () => {
+  it('runs schedules, leagues, digests then markets', () => {
+    expect(JOBS.map((j) => j.name)).toEqual(['schedules', 'leagues', 'digests', 'markets']);
+  });
+
+  it('a failing job does not stop the jobs after it', async () => {
+    const schedules = JOBS.find((j) => j.name === 'schedules')!;
+    const markets = JOBS.find((j) => j.name === 'markets')!;
+    vi.spyOn(schedules, 'run').mockRejectedValue(new Error('boom'));
+    const marketsRun = vi.spyOn(markets, 'run').mockResolvedValue();
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await runTick();
+
+    expect(marketsRun).toHaveBeenCalledTimes(1);
+    expect(logged).toHaveBeenCalledWith('tick job failed', { job: 'schedules', error: 'boom' });
+    vi.restoreAllMocks();
   });
 });

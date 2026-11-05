@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { handler as createOrgHandler } from '../../src/handlers/create-organisation.js';
-import { handler as tick } from '../../src/handlers/schedule-tick.js';
+import { handler as tick } from '../../src/handlers/tick.js';
 import { putLeague, getLeague } from '../../src/db/leagues.js';
 import { getLeagueSeason } from '../../src/db/league-seasons.js';
 import { listRacesByOrgId } from '../../src/db/races.js';
@@ -39,7 +39,7 @@ function baseLeague(org_id: string, over: Partial<League> = {}): League {
 
 afterEach(() => { vi.useRealTimers(); });
 
-describe('league fixture materialisation (via schedule-tick)', () => {
+describe('league fixture materialisation (via tick)', () => {
   it('creates a round-1 fixture inside the window, named and tagged, and is idempotent', async () => {
     const user = await makeUser('LgTickOwn');
     const org_id = await createOrg(user, 'LgTickOrg1');

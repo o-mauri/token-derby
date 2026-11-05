@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { putRace, getRaceById, getRaceByJoinCode, getRaceByAdminCode, setRaceEnded } from '../../src/db/races.js';
+import { putRace, getRaceById, getRaceByJoinCode, getRaceByAdminCode, setRaceEnded, listRacesEndingAfter } from '../../src/db/races.js';
 import type { Race } from '@token-derby/shared';
 
 function makeRace(overrides: Partial<Race> = {}): Race {
@@ -51,5 +51,20 @@ describe('races db', () => {
     await setRaceEnded(race.race_id, now);
     const fetched = await getRaceById(race.race_id);
     expect(fetched?.ended_at).toBe(now);
+  });
+
+  it('lists races ending at or after a time, across orgs, without the index marker', async () => {
+    const early = makeRace({ org_id: 'org-a', end_time: '2030-01-01T10:00:00.000Z' });
+    const onTheDot = makeRace({ org_id: 'org-b', end_time: '2030-01-01T12:00:00.000Z' });
+    const later = makeRace({ end_time: '2030-01-01T14:00:00.000Z' });
+    for (const r of [early, onTheDot, later]) await putRace(r, `admin-${r.race_id}`);
+
+    const got = await listRacesEndingAfter('2030-01-01T12:00:00.000Z');
+    const ids = got.map((r) => r.race_id);
+    expect(ids).toContain(onTheDot.race_id);
+    expect(ids).toContain(later.race_id);
+    expect(ids).not.toContain(early.race_id);
+    expect(got.find((r) => r.race_id === later.race_id)).toEqual(later);
+    expect((await getRaceById(later.race_id) as any).race_marker).toBeUndefined();
   });
 });

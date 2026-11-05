@@ -16,6 +16,8 @@ export function tableSchema(TableName: string): CreateTableCommandInput {
       { AttributeName: 'schedule_marker', AttributeType: 'S' },
       { AttributeName: 'league_marker', AttributeType: 'S' },
       { AttributeName: 'slack_marker', AttributeType: 'S' },
+      { AttributeName: 'race_marker', AttributeType: 'S' },
+      { AttributeName: 'end_time', AttributeType: 'S' },
     ],
     KeySchema: [
       { AttributeName: 'pk', KeyType: 'HASH' },
@@ -76,6 +78,14 @@ export function tableSchema(TableName: string): CreateTableCommandInput {
         KeySchema: [
           { AttributeName: 'slack_marker', KeyType: 'HASH' },
           { AttributeName: 'org_id', KeyType: 'RANGE' },
+        ],
+        Projection: { ProjectionType: 'ALL' },
+      },
+      {
+        IndexName: 'RacesByEndIndex',
+        KeySchema: [
+          { AttributeName: 'race_marker', KeyType: 'HASH' },
+          { AttributeName: 'end_time', KeyType: 'RANGE' },
         ],
         Projection: { ProjectionType: 'ALL' },
       },

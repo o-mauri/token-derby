@@ -345,3 +345,34 @@ describe('market routes', () => {
     expect(JSON.stringify(prod.toJSON())).not.toContain('MarketDistribution');
   });
 });
+
+describe('per-minute tick', () => {
+  let prod: Template;
+  beforeAll(() => { prod = synth(); });
+
+  it('runs one 1024MB TickFn every minute and nothing named ScheduleTick', () => {
+    const fns = Object.entries(prod.findResources('AWS::Lambda::Function'));
+    const tick = fns.filter(([id]) => id.startsWith('TickFn'));
+    expect(tick).toHaveLength(1);
+    expect((tick[0]![1] as any).Properties.MemorySize).toBe(1024);
+    expect((tick[0]![1] as any).Properties.Timeout).toBe(120);
+
+    const rules = Object.entries(prod.findResources('AWS::Events::Rule'));
+    const rule = rules.find(([id]) => id.startsWith('TickRule'));
+    expect(rule, 'TickRule missing').toBeDefined();
+    expect((rule![1] as any).Properties.ScheduleExpression).toBe('rate(1 minute)');
+    expect(JSON.stringify((rule![1] as any).Properties.Targets)).toContain(tick[0]![0]);
+
+    expect(JSON.stringify(prod.toJSON())).not.toContain('ScheduleTick');
+  });
+
+  it('indexes races by end time for the market pricing job', () => {
+    const tables = Object.values(prod.findResources('AWS::DynamoDB::Table')) as any[];
+    const gsis = tables.flatMap((t) => t.Properties.GlobalSecondaryIndexes ?? []);
+    const index = gsis.find((g: any) => g.IndexName === 'RacesByEndIndex');
+    expect(index?.KeySchema).toEqual([
+      { AttributeName: 'race_marker', KeyType: 'HASH' },
+      { AttributeName: 'end_time', KeyType: 'RANGE' },
+    ]);
+  });
+});

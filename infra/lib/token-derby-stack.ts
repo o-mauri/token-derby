@@ -118,6 +118,14 @@ export class TokenDerbyStack extends cdk.Stack {
       sortKey: { name: 'org_id', type: dynamodb.AttributeType.STRING },
     });
 
+    // Every race META row carries `race_marker`, so the per-minute tick finds
+    // live and just-finished races across orgs by end time.
+    table.addGlobalSecondaryIndex({
+      indexName: 'RacesByEndIndex',
+      partitionKey: { name: 'race_marker', type: dynamodb.AttributeType.STRING },
+      sortKey: { name: 'end_time', type: dynamodb.AttributeType.STRING },
+    });
+
     // Sparse — only Slack-configured org meta rows carry `slack_marker`, so the
     // per-minute digest sweep queries a handful of entries instead of scanning
     // the whole table.
@@ -224,7 +232,8 @@ export class TokenDerbyStack extends cdk.Stack {
     const setOrgAccessFn = makeFn('SetOrgAccessFn', 'set-org-access');
     const rotateOrgJoinTokenFn = makeFn('RotateOrgJoinTokenFn', 'rotate-org-join-token');
     const removeOrgMemberFn = makeFn('RemoveOrgMemberFn', 'remove-org-member');
-    const scheduleTickFn = makeFn('ScheduleTickFn', 'schedule-tick', { timeout: cdk.Duration.seconds(120) });
+    // Runs every per-minute job; the extra memory buys CPU for market simulations.
+    const tickFn = makeFn('TickFn', 'tick', { timeout: cdk.Duration.seconds(120), memorySize: 1024 });
 
     const authCliStartFn = makeFn('AuthCliStartFn', 'auth-cli-start');
     const authCliApproveFn = makeFn('AuthCliApproveFn', 'auth-cli-approve');
@@ -234,13 +243,13 @@ export class TokenDerbyStack extends cdk.Stack {
     const revokeDeviceFn = makeFn('RevokeDeviceFn', 'revoke-device');
     const logoutDeviceFn = makeFn('LogoutDeviceFn', 'logout-device');
 
-    new events.Rule(this, 'ScheduleTickRule', {
+    new events.Rule(this, 'TickRule', {
       schedule: events.Schedule.rate(cdk.Duration.minutes(1)),
-      targets: [new eventsTargets.LambdaFunction(scheduleTickFn)],
+      targets: [new eventsTargets.LambdaFunction(tickFn)],
     });
 
-    // League fixtures are materialised by the same ScheduleTick Lambda above
-    // (it iterates leagues too) — no separate tick Lambda/rule.
+    // Schedules, league fixtures, weekly digests and market pricing all run as
+    // jobs in the Tick Lambda above — no separate per-minute Lambda or rule.
 
     // Series points expire via DynamoDB TTL (the `ttl` attribute stamped at write
     // time in api/src/db/series.ts) — no maintenance sweep Lambda needed.
