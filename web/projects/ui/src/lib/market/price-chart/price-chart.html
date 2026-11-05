@@ -16,6 +16,9 @@
     @for (s of ordered(); track s.id) {
       <svg:g class="series" [attr.data-name]="s.name" [class.active]="active() === s.id" [class.muted]="active() !== null && active() !== s.id">
         <svg:polyline class="line" [attr.points]="s.attr" fill="none" [attr.stroke]="s.colour" [attr.stroke-dasharray]="s.joined ? null : '5 4'" />
+        @if (s.pts.at(-1); as end) {
+          <svg:circle class="end" r="3" [attr.cx]="end.x" [attr.cy]="end.y" [attr.fill]="s.colour" />
+        }
       </svg:g>
     }
     @if (readout(); as r) {

@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { toPrice } from '@token-derby/shared';
 import { RESIZE_OBSERVER } from '../../layout/resize-observer';
-import { HISTORY, WIN_LINES } from '../fixture';
+import { HISTORY, WIN_LINES, WIN_ROW } from '../fixture';
+import { chartLines } from '../logic';
 import type { ChartLine } from '../models';
 import { PriceChart, marketClockLabel } from './price-chart';
 
@@ -74,6 +75,21 @@ describe('PriceChart', () => {
     await f.whenStable();
     expect(el.querySelector('.series[data-name="death_to_tokens"]')!.classList.contains('active')).toBe(true);
     expect(el.querySelector('.series[data-name="s2d2"]')!.classList.contains('muted')).toBe(true);
+  });
+
+  it('marks each horse with a dot at its latest point, so a one-snapshot history is visible', async () => {
+    const lines = chartLines(HISTORY.slice(0, 1), WIN_ROW.runners, 'win');
+    const { el } = await render(lines);
+    // oh, claude! joins later, so it has no point yet and no mark; every other horse has one.
+    const priced = lines.filter((l) => l.points.length > 0);
+    expect(priced.length).toBe(lines.length - 1);
+    expect(el.querySelectorAll('circle.end').length).toBe(priced.length);
+    for (const l of priced) {
+      const s = el.querySelector(`.series[data-name="${l.horse.name}"]`)!;
+      const dot = s.querySelector('circle.end')!;
+      expect(dot).not.toBeNull();
+      expect(dot.getAttribute('fill')).toBe(s.querySelector('polyline.line')!.getAttribute('stroke'));
+    }
   });
 
   it('says so when there is no recorded point', async () => {

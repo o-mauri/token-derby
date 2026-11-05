@@ -7,7 +7,9 @@
 .axis { fill: var(--td-chart-axis); font-family: var(--td-font-pixel); }
 
 .line { stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; transition: opacity var(--td-duration-fast) ease, stroke-width var(--td-duration-fast) ease; }
-.series.muted .line { opacity: 0.15; }
+// Marks each line's current end, and keeps a one-snapshot series visible.
+.end { pointer-events: none; transition: opacity var(--td-duration-fast) ease; }
+.series.muted .line, .series.muted .end { opacity: 0.15; }
 .series.active .line { stroke-width: 3.2; }
 
 .xh { stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.75; pointer-events: none; }
@@ -19,5 +21,5 @@
 .empty { margin: auto; color: var(--td-text-muted); text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
-  .line { transition: none; }
+  .line, .end { transition: none; }
 }
