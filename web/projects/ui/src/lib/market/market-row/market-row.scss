@@ -1,0 +1,61 @@
+:host { display: block; min-width: 0; container-type: inline-size; }
+
+.row {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--td-space-5) var(--td-space-6);
+  padding: var(--td-space-4) var(--td-space-5);
+  background: var(--td-surface-raised);
+  color: inherit;
+  text-decoration: none;
+  border: var(--td-line) solid var(--td-border);
+  border-radius: var(--td-radius);
+  transition: border-color var(--td-duration-fast) ease;
+}
+
+a.row:hover, a.row:focus-visible { border-color: var(--td-highlight); }
+a.row:focus-visible { outline: var(--td-focus-width) solid var(--td-highlight); outline-offset: var(--td-focus-offset); }
+
+.market { display: grid; gap: var(--td-space-1); min-width: 0; }
+.name { font-size: var(--td-text-lg); color: var(--td-text); letter-spacing: var(--td-tracking); }
+.count { font-size: var(--td-text-xs); color: var(--td-text-muted); letter-spacing: var(--td-tracking-wide); text-transform: uppercase; }
+
+// Wraps rather than scrolls, so every runner stays on screen at phone widths.
+.chips { display: flex; flex-wrap: wrap; gap: var(--td-space-3); min-width: 0; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--td-space-3);
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--td-space-1) var(--td-space-4);
+  border: var(--td-line-thin) solid var(--td-border);
+  border-radius: var(--td-radius);
+  background: var(--td-surface);
+  white-space: nowrap;
+}
+
+.chip.lead { border-color: var(--td-highlight); }
+.chip.rest { opacity: 0.45; }
+.chip.not-joined { border-style: dashed; }
+
+.silk { flex: none; width: var(--td-space-2); height: 0.9em; }
+.horse { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--td-text-muted); font-size: var(--td-text-sm); }
+.tag { flex: none; color: var(--td-text-muted); font-size: var(--td-text-xs); letter-spacing: var(--td-tracking-wide); text-transform: uppercase; }
+.price { flex: none; color: var(--td-text); font-size: var(--td-text-md); }
+.chip.lead .price { color: var(--td-highlight); }
+
+.chev { color: var(--td-text-muted); font-size: var(--td-text-lg); }
+a.row:hover .chev, a.row:focus-visible .chev { color: var(--td-highlight); }
+
+@media (prefers-reduced-motion: reduce) {
+  .row { transition: none; }
+}
+
+@container (width < 520px) {
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .market { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+  .chev { display: none; }
+}

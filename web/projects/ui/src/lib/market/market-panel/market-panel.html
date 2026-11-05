@@ -1,0 +1,40 @@
+@let v = view();
+@switch (v.kind) {
+  @case ('opens-in') {
+    <p class="message">Market opens in <span class="clock">{{ opensIn() }}</span></p>
+  }
+  @case ('no-history') {
+    <p class="message">No price history for this race</p>
+  }
+  @case ('next') {
+    @if (startsAt(); as when) {
+      <div class="next">
+        <p class="message">Market opens when the next race starts</p>
+        <span class="when">{{ when }}</span>
+      </div>
+    } @else {
+      <p class="message">No race scheduled</p>
+    }
+  }
+  @default {
+    <div class="board">
+      <div class="top">
+        <div class="head">
+          <span class="caption">TO WIN</span>
+          @if (v.kind === 'final') { <span class="final">Final</span> }
+        </div>
+        @for (r of top(); track r.id) {
+          <div class="runner">
+            <span class="place">{{ r.place }}</span>
+            <i class="silk" [style.background]="r.silk" aria-hidden="true"></i>
+            <span class="name-row"><span class="horse" [tdMarquee]="r.name">{{ r.name }}</span></span>
+            <span class="price">{{ r.price }}</span>
+          </div>
+        }
+      </div>
+      @if (v.kind === 'live' || v.kind === 'final') {
+        <td-price-chart class="chart" [lines]="v.lines" [axes]="false" />
+      }
+    </div>
+  }
+}

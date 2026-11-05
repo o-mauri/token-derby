@@ -1,0 +1,17 @@
+@let h = runner().horse;
+<div class="card">
+  <span class="portrait"><td-horse-face [colors]="face()" /></span>
+  <div class="who">
+    <div class="name-row">
+      @if (colour(); as c) { <i class="silk" [style.background]="c" aria-hidden="true"></i> }
+      <span class="name" [tdMarquee]="h.name">{{ h.name }}</span>
+    </div>
+    <span class="sub">{{ sub() }}</span>
+  </div>
+  @if (division(); as d) { <span class="division">{{ d }}</span> }
+  <div class="banked"><span class="v">{{ banked() }}</span><span class="l">BANKED</span></div>
+  <div class="prices">
+    <div class="price yes"><span class="l">YES</span><span class="v">{{ yes() }}</span></div>
+    <div class="price no"><span class="l">NO</span><span class="v">{{ no() }}</span></div>
+  </div>
+</div>

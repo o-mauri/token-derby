@@ -1,0 +1,77 @@
+@use '../../marquee';
+
+:host { display: block; min-width: 0; container-type: inline-size; }
+
+.card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--td-space-5);
+  min-width: 0;
+  padding: var(--td-space-3) var(--td-space-5) var(--td-space-3) var(--td-space-4);
+  background: var(--td-surface-raised);
+  border: var(--td-line) solid var(--td-border);
+  border-radius: var(--td-radius);
+  transition: border-color var(--td-duration-fast) ease, box-shadow var(--td-duration-fast) ease;
+}
+
+.card:hover, :host(.active) .card { border-color: var(--line, var(--td-highlight)); }
+:host(.active) .card { box-shadow: inset calc(var(--td-line) * 1.5) 0 0 var(--line, var(--td-highlight)); }
+
+.portrait {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  background: var(--td-surface);
+  border: var(--td-line-thin) solid var(--td-border);
+  font-size: var(--td-text-xl);
+}
+
+.who { display: grid; gap: var(--td-space-1); min-width: 0; }
+.name-row { display: flex; align-items: center; gap: var(--td-space-3); overflow: hidden; white-space: nowrap; min-width: 0; }
+.silk { flex: none; width: var(--td-space-2); height: 0.9em; }
+.name { font-size: var(--td-text-lg); color: var(--td-text); }
+.sub { font-size: var(--td-text-sm); color: var(--td-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.division {
+  padding: 0 var(--td-space-3);
+  border: var(--td-line-thin) solid var(--td-border);
+  color: var(--td-text-muted);
+  font-size: var(--td-text-xs);
+  letter-spacing: var(--td-tracking-wide);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.banked { display: grid; justify-items: end; min-width: 4rem; }
+.banked .v { color: var(--td-highlight); font-size: var(--td-text-md); }
+.l { font-size: var(--td-text-xs); color: var(--td-text-muted); letter-spacing: var(--td-tracking-wide); }
+
+.prices { display: flex; gap: var(--td-space-3); }
+.price {
+  display: grid;
+  justify-items: center;
+  width: 3.6rem;
+  padding: var(--td-space-1) 0;
+  background: var(--td-surface);
+  border: var(--td-line-thin) solid var(--td-border);
+  border-radius: var(--td-radius);
+}
+.price .v { font-size: var(--td-text-lg); line-height: 1; }
+.yes { border-color: color-mix(in srgb, var(--td-live) 55%, transparent); }
+.yes .v { color: var(--td-live); }
+.no { border-color: color-mix(in srgb, var(--td-error) 50%, transparent); }
+.no .v { color: var(--td-error); }
+
+@include marquee.marquee('.name');
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+}
+
+// Phones: division and banked give way so the prices keep their room.
+@container (width < 480px) {
+  .card { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .division, .banked { display: none; }
+}

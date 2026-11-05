@@ -1,0 +1,8 @@
+@for (s of sections(); track s.heading) {
+  <section class="section">
+    <h3 class="heading">{{ s.heading }}@if (s.runnerCount !== null) { · {{ s.runnerCount }} runners }</h3>
+    @for (r of s.rows; track r.id) {
+      <td-market-row [row]="r" [link]="rowLink()(r)" />
+    }
+  </section>
+}

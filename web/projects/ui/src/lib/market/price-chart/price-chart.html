@@ -1,0 +1,33 @@
+@if (hasData()) {
+  @let g = geo();
+  <svg #svg class="svg" role="img" aria-label="Price history" [attr.viewBox]="'0 0 ' + g.width + ' ' + height"
+    (pointermove)="move($event)" (pointerleave)="leave()">
+    @if (axes()) {
+      @for (y of g.grid; track $index) {
+        <svg:line class="grid" [attr.x1]="g.pad.l" [attr.y1]="y" [attr.x2]="g.plotRight" [attr.y2]="y" />
+      }
+      @for (l of g.yLabels; track l.text) {
+        <svg:text class="axis y" font-size="15" text-anchor="end" [attr.x]="g.pad.l - 6" [attr.y]="l.y + 4">{{ l.text }}</svg:text>
+      }
+      @for (l of g.xLabels; track $index) {
+        <svg:text class="axis x" font-size="15" [attr.text-anchor]="l.anchor" [attr.x]="l.x" [attr.y]="height - 6">{{ l.text }}</svg:text>
+      }
+    }
+    @for (s of ordered(); track s.id) {
+      <svg:g class="series" [attr.data-name]="s.name" [class.active]="active() === s.id" [class.muted]="active() !== null && active() !== s.id">
+        <svg:polyline class="line" [attr.points]="s.attr" fill="none" [attr.stroke]="s.colour" [attr.stroke-dasharray]="s.joined ? null : '5 4'" />
+      </svg:g>
+    }
+    @if (readout(); as r) {
+      <svg:line class="xh" [attr.x1]="r.x" [attr.y1]="r.y" [attr.x2]="r.x" [attr.y2]="g.plotBottom" [attr.stroke]="r.colour" />
+      <svg:circle class="marker" r="4.5" [attr.cx]="r.x" [attr.cy]="r.y" [attr.fill]="r.colour" />
+      <svg:text class="readout" font-size="18" [attr.x]="r.tx" [attr.y]="r.ty" [attr.text-anchor]="r.anchor" [attr.fill]="r.colour">
+        <svg:tspan class="who">{{ r.name }}</svg:tspan>
+        <svg:tspan class="price" dx="6">{{ r.price }}</svg:tspan>
+        @if (axes()) { <svg:tspan class="time" dx="6">{{ r.time }}</svg:tspan> }
+      </svg:text>
+    }
+  </svg>
+} @else {
+  <p class="empty">No price history yet</p>
+}

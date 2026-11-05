@@ -1,0 +1,21 @@
+@let s = state();
+@switch (s.kind) {
+  @case ('not-open') {
+    <h2 class="title">{{ s.raceName }}</h2>
+    <p class="why">The market opens once the race has been running for a few minutes, so prices reflect real form rather than a standing start.</p>
+    <span class="opens">MARKET OPENS IN</span>
+    <td-countdown class="clock" [anchor]="anchor()" />
+  }
+  @case ('no-history') {
+    <h2 class="title">{{ s.raceName }} has finished</h2>
+    <p class="why">No price history for this race. It finished before the market opened, or its history has expired.</p>
+  }
+  @case ('no-races') {
+    <h2 class="title">No races yet</h2>
+    <p class="why">The market opens a few minutes into this organisation's first race.</p>
+  }
+  @case ('error') {
+    <h2 class="title">Couldn't load the market</h2>
+    <p class="why">Retrying…</p>
+  }
+}

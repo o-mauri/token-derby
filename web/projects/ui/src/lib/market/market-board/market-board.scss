@@ -1,0 +1,12 @@
+:host { display: grid; gap: var(--td-space-6); min-width: 0; }
+
+.section { display: grid; gap: var(--td-space-4); min-width: 0; }
+
+.heading {
+  margin: 0;
+  font-size: var(--td-text-sm);
+  font-weight: normal;
+  color: var(--td-text-muted);
+  letter-spacing: var(--td-tracking-wide);
+  text-transform: uppercase;
+}

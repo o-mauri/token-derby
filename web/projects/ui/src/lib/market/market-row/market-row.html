@@ -1,0 +1,22 @@
+@if (link(); as l) {
+  <a class="row" [routerLink]="l"><ng-container [ngTemplateOutlet]="inner" /></a>
+} @else {
+  <div class="row"><ng-container [ngTemplateOutlet]="inner" /></div>
+}
+<ng-template #inner>
+  <div class="market">
+    <span class="name">{{ row().name }}</span>
+    <span class="count">{{ row().runnerCount }} runners</span>
+  </div>
+  <div class="chips">
+    @for (c of chips(); track c.id) {
+      <span class="chip" [class.lead]="c.lead" [class.rest]="!c.lead" [class.not-joined]="!c.joined">
+        <i class="silk" [style.background]="c.silk" aria-hidden="true"></i>
+        <span class="horse">{{ c.name }}</span>
+        @if (!c.joined) { <span class="tag">not joined</span> }
+        <span class="price">{{ c.price }}</span>
+      </span>
+    }
+  </div>
+  @if (link()) { <span class="chev" aria-hidden="true">›</span> }
+</ng-template>
