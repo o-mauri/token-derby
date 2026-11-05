@@ -178,6 +178,9 @@ export class TokenDerbyStack extends cdk.Stack {
     const createRaceFn = makeFn('CreateRaceFn', 'create-race');
     const getRaceFn = makeFn('GetRaceFn', 'get-race');
     const getSeriesFn = makeFn('GetSeriesFn', 'get-series');
+    // Simulation is single-threaded; at 256MB it can exceed 100ms on the request path.
+    const getMarketsFn = makeFn('GetMarketsFn', 'get-markets', { memorySize: 1024 });
+    const getMarketHistoryFn = makeFn('GetMarketHistoryFn', 'get-market-history');
     const joinRaceFn = makeFn('JoinRaceFn', 'join-race');
     const heartbeatFn = makeFn('HeartbeatFn', 'heartbeat');
     const endRaceFn = makeFn('EndRaceFn', 'end-race');
@@ -301,6 +304,8 @@ export class TokenDerbyStack extends cdk.Stack {
     httpApi.addRoutes({ path: '/api/races', methods: [HttpMethod.POST], integration: new HttpLambdaIntegration('CreateRaceInt', createRaceFn) });
     httpApi.addRoutes({ path: '/api/races/{join_code}', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('GetRaceInt', getRaceFn) });
     httpApi.addRoutes({ path: '/api/races/{join_code}/series', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('GetSeriesInt', getSeriesFn) });
+    httpApi.addRoutes({ path: '/api/races/{join_code}/markets', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('GetMarketsInt', getMarketsFn) });
+    httpApi.addRoutes({ path: '/api/races/{join_code}/markets/history', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('GetMarketHistoryInt', getMarketHistoryFn) });
     httpApi.addRoutes({ path: '/api/races/{join_code}/join', methods: [HttpMethod.POST], integration: new HttpLambdaIntegration('JoinRaceInt', joinRaceFn) });
     httpApi.addRoutes({ path: '/api/races/{join_code}/horses/{horse_id}/heartbeat', methods: [HttpMethod.POST], integration: new HttpLambdaIntegration('HeartbeatInt', heartbeatFn) });
     httpApi.addRoutes({ path: '/api/races/admin/{admin_code}', methods: [HttpMethod.DELETE], integration: new HttpLambdaIntegration('EndRaceInt', endRaceFn) });

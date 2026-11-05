@@ -334,3 +334,14 @@ describe('v2 opt-in wiring', () => {
     expect(fns.some((c) => !c.includes('td_site') && c.includes("'/index.html'"))).toBe(true);
   });
 });
+
+describe('market routes', () => {
+  it('wires the markets and history routes to their own handlers', () => {
+    const prod = synth();
+    const markets = routeTargetFunctionLogicalId(prod, 'GET /api/races/{join_code}/markets');
+    const history = routeTargetFunctionLogicalId(prod, 'GET /api/races/{join_code}/markets/history');
+    expect(markets.startsWith('GetMarketsFn'), `markets -> ${markets}`).toBe(true);
+    expect(history.startsWith('GetMarketHistoryFn'), `history -> ${history}`).toBe(true);
+    expect(JSON.stringify(prod.toJSON())).not.toContain('MarketDistribution');
+  });
+});
