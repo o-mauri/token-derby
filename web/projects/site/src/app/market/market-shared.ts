@@ -29,8 +29,9 @@ export function boardHorses(race: GetRaceResponse | null): BoardHorse[] {
   }));
 }
 
-/** True once a finished race's history holds its final row (stamped in the finish's minute or later), or the API's final window has passed. */
+/** True once a finished race's history holds its final row (stamped in the finish's minute, as the API does: the earlier of end and ended_at), or the API's final window has passed. */
 export function historyComplete(history: readonly MarketSnapshot[], race: { end_time: string; ended_at?: string }, nowMs: number): boolean {
-  const finishMs = Date.parse(race.ended_at ?? race.end_time);
+  const end = Date.parse(race.end_time);
+  const finishMs = race.ended_at ? Math.min(end, Date.parse(race.ended_at)) : end;
   return history.some((s) => s.bucket >= Math.floor(finishMs / MINUTE_MS)) || nowMs - finishMs > FINAL_WINDOW_MS;
 }
