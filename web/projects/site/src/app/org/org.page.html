@@ -28,8 +28,9 @@
         @if (data.racesFailed()) { <p class="failed">Couldn't load races. Try again later.</p> }
         @else { <td-org-stats-panel [view]="stats()" /> }
       </td-panel>
-      <td-panel class="market" spine="MARKET" disabled>
-        <p class="soon">Coming soon</p>
+      <td-panel class="market" spine="MARKET" [link]="marketLink()">
+        @if (data.marketFailed()) { <p class="failed">Couldn't load the market.</p> }
+        @else { <td-market-panel [view]="market()" /> }
       </td-panel>
       <td-panel class="races" spine="RACES" [link]="['races']">
         @if (data.racesFailed()) { <p class="failed">Couldn't load races. Try again later.</p> }

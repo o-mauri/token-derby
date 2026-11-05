@@ -1,6 +1,7 @@
-import type { GetRaceResponse, HorseView, RaceSummary, SeasonStandings } from '@token-derby/shared';
+import type { GetMarketsResponse, GetRaceResponse, HorseView, MarketPrice, MarketSnapshot, RaceSummary, SeasonStandings } from '@token-derby/shared';
+import type { BoardHorse } from '@token-derby/ui';
 import {
-  currentLive, leaguePageView, leaguePanelView, seasonToShow, livePanelView, liveRow, monthKey, monthPage, racesPanelView, statsPanelView, upcomingRows,
+  boardHorses, currentLive, leaguePageView, marketPanelView, marketRace, leaguePanelView, seasonToShow, livePanelView, liveRow, monthKey, monthPage, racesPanelView, statsPanelView, upcomingRows,
 } from './org-view';
 
 const C = { body: '#8B4513', mane: '#000000', tail: '#000000', saddle: '#C0392B' };
@@ -244,3 +245,74 @@ describe('leaguePageView', () => {
   });
 });
 
+
+describe('marketPanelView', () => {
+  const colours = (body: string) => ({ body, mane: '#000000', tail: '#000000', saddle: '#C0392B' });
+  const board = (id: string, joined = true): BoardHorse => ({ horse_id: id, name: `Horse ${id}`, colors: colours(id === 'a' ? '#C8102E' : id === 'b' ? '#0F6E6E' : id === 'c' ? '#B8860B' : '#6A4C93'), joined });
+  const HORSES = [board('a'), board('b'), board('c'), board('d')];
+  const price = (id: string, win: number, joined = true): MarketPrice => ({ horse_id: id, joined, win, podium: win, division: null, divisionPodium: null });
+  const snap = (bucket: number, wins: Record<string, number>, over: Partial<MarketSnapshot> = {}): MarketSnapshot => ({
+    race_id: 'r', bucket, computed_at: '', prices: Object.entries(wins).map(([id, w]) => price(id, w)), not_joined: [], ...over,
+  });
+  const open = (s: MarketSnapshot): GetMarketsResponse => ({ open: true, snapshot: s, horses: [] });
+  const liveRace = race({ code: 'LIVE', status: 'live', start_time: new Date(NOW - 2 * 3600_000).toISOString(), end_time: new Date(NOW + 3600_000).toISOString() });
+  const done = race({ code: 'DONE', status: 'finished', start_time: local(2026, 9, 20), end_time: local(2026, 9, 20, 17), ended_at: local(2026, 9, 20, 17) });
+  const next = race({ code: 'NEXT', status: 'pending', start_time: new Date(NOW + 86_400_000).toISOString(), end_time: new Date(NOW + 90_000_000).toISOString() });
+
+  it('shows the live top three in win order, each with a price line', () => {
+    const now = snap(10, { a: 0.1, b: 0.5, c: 0.3, d: 0.05 });
+    const v = marketPanelView([liveRace, done], open(now), [snap(5, { a: 0.2, b: 0.4, c: 0.3, d: 0.1 })], HORSES, NOW);
+    if (v.kind !== 'live') throw new Error(`expected live, got ${v.kind}`);
+    expect(v.code).toBe('LIVE');
+    expect(v.top.map((r) => r.horse.horse_id)).toEqual(['b', 'c', 'a']);
+    expect(v.lines.map((l) => l.points.length)).toEqual([2, 2, 2]);
+  });
+
+  it('shows Opens in while the live race has no market yet', () => {
+    expect(marketPanelView([liveRace], { open: false, opens_in_seconds: 90 }, [], HORSES, NOW)).toEqual({ kind: 'opens-in', code: 'LIVE', seconds: 90 });
+  });
+
+  it('freezes a finished race at its last snapshot even when the next race is scheduled', () => {
+    const v = marketPanelView([done, next], undefined, [snap(5, { a: 0.2, b: 0.4 }), snap(10, { a: 0.7, b: 0.1, c: 0.1 })], HORSES, NOW);
+    if (v.kind !== 'final') throw new Error(`expected final, got ${v.kind}`);
+    expect(v.code).toBe('DONE');
+    expect(v.top[0]!.horse.horse_id).toBe('a');
+  });
+
+  it('says there is no history for a finished race with an empty history', () => {
+    expect(marketPanelView([done, next], undefined, [], HORSES, NOW)).toEqual({ kind: 'no-history', code: 'DONE' });
+  });
+
+  it('points at the next race when none has ever run, or at nothing', () => {
+    expect(marketPanelView([next], undefined, undefined, [], NOW)).toEqual({ kind: 'next', startsAt: next.start_time });
+    expect(marketPanelView([], undefined, undefined, [], NOW)).toEqual({ kind: 'next', startsAt: null });
+  });
+
+  it('leaves a not-joined favourite out of the top three', () => {
+    const horses = [...HORSES, board('nj', false)];
+    const s = snap(10, { a: 0.2, b: 0.2, c: 0.1, d: 0.1 }, { prices: [...['a', 'b', 'c', 'd'].map((id) => price(id, 0.1)), price('nj', 0.6, false)] });
+    const v = marketPanelView([liveRace], open(s), [], horses, NOW);
+    if (v.kind !== 'live') throw new Error('expected live');
+    expect(v.top.map((r) => r.horse.horse_id)).not.toContain('nj');
+    expect(v.top).toHaveLength(3);
+  });
+
+  it('keeps the last open snapshot on show after the race ends, until history catches up', () => {
+    const v = marketPanelView([done], open(snap(10, { a: 0.6, b: 0.2 })), undefined, HORSES, NOW);
+    if (v.kind !== 'final') throw new Error('expected final');
+    expect(v.top[0]!.horse.horse_id).toBe('a');
+  });
+
+  it('picks the live race, else the latest finished by end time', () => {
+    const older = race({ code: 'OLDER', status: 'finished', ended_at: local(2026, 9, 10, 17) });
+    expect(marketRace([older, done, next])?.join_code).toBe('DONE');
+    expect(marketRace([older, done, liveRace])?.join_code).toBe('LIVE');
+    expect(marketRace([next])).toBeNull();
+  });
+
+  it('maps a race detail to joined board horses', () => {
+    const detail = { horses: [horse('a', 900, { division: 2 })] } as unknown as GetRaceResponse;
+    expect(boardHorses(detail)).toEqual([expect.objectContaining({ horse_id: 'a', joined: true, banked: 900, division: 2 })]);
+    expect(boardHorses(null)).toEqual([]);
+  });
+});

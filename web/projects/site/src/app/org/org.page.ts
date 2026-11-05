@@ -2,17 +2,17 @@ import { SiteVersionSwitch } from '../version/version-switch';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  Button, Crumbs, LeaguePanel, LivePanel, Loader, NotFound, Page, Panel, RacesPanel, StatsPanel, ThemePicker,
+  Button, Crumbs, LeaguePanel, LivePanel, Loader, MarketPanel, NotFound, Page, Panel, RacesPanel, StatsPanel, ThemePicker,
 } from '@token-derby/ui';
 import { OrgData } from './org-data';
 import { OrgOwner } from './settings/org-owner';
-import { leaguePanelView, livePanelView, racesPanelView, statsPanelView } from './org-view';
+import { leaguePanelView, livePanelView, marketPanelView, racesPanelView, statsPanelView } from './org-view';
 
 /** /org/:name — the org's dashboard: the live race, league, stats and recent races on one screen. */
 @Component({
   selector: 'site-org-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SiteVersionSwitch, Button, Crumbs, LeaguePanel, LivePanel, Loader, NotFound, Page, Panel, RacesPanel, StatsPanel, ThemePicker, RouterLink],
+  imports: [SiteVersionSwitch, Button, Crumbs, LeaguePanel, LivePanel, Loader, MarketPanel, NotFound, Page, Panel, RacesPanel, StatsPanel, ThemePicker, RouterLink],
   host: { 'data-page': 'org' },
   templateUrl: './org.page.html',
   styleUrl: './org.page.scss',
@@ -32,5 +32,10 @@ export class OrgPage {
   protected readonly league = computed(() => leaguePanelView(this.data.standings()));
   protected readonly stats = computed(() => statsPanelView(this.races()));
   protected readonly recent = computed(() => racesPanelView(this.races(), Date.now()));
+  protected readonly market = computed(() => marketPanelView(this.races(), this.data.market(), this.data.marketHistory(), this.data.marketHorses(), Date.now()));
+  protected readonly marketLink = computed(() => {
+    const v = this.market();
+    return 'code' in v ? ['/market', this.orgName(), v.code] : ['/market', this.orgName()];
+  });
   protected readonly notFoundMessage = computed(() => ['No organisation named ', { strong: this.data.name() ?? '' }, '.']);
 }

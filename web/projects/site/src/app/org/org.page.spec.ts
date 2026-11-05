@@ -55,6 +55,17 @@ function answer(http: HttpTestingController, races: ListOrgRacesResponse | 'miss
     standings === 'down' ? r.flush({ code: 'INTERNAL', message: 'x' }, { status: 500, statusText: 'Error' }) : r.flush({ standings: null }));
 }
 
+const LIVE_DETAIL = { join_code: 'K7QX', status: 'live', time_left_seconds: 3600, horses: [] };
+const SNAPSHOT = { race_id: 'r', bucket: 100, computed_at: '', prices: [], not_joined: [] };
+
+/** Answers the live race and, unless told otherwise, its market and history. */
+function answerLive(http: HttpTestingController, market: 'open' | 'down' = 'open') {
+  http.match('/api/races/K7QX').forEach((r) => r.flush(LIVE_DETAIL));
+  http.match('/api/races/K7QX/markets').forEach((r) =>
+    market === 'down' ? r.flush({ code: 'INTERNAL', message: 'x' }, { status: 500, statusText: 'Error' }) : r.flush({ open: true, snapshot: SNAPSHOT, horses: [] }));
+  http.match('/api/races/K7QX/markets/history').forEach((r) => r.flush({ history: [] }));
+}
+
 describe('OrgPage', () => {
   it('shows the loader until the races arrive, with the name blank', async () => {
     const { el } = await open('/org/Acme');
@@ -67,14 +78,16 @@ describe('OrgPage', () => {
     const { el, http, settle } = await open('/org/Acme');
     answer(http);
     await settle();
-    http.match('/api/races/K7QX').forEach((r) => r.flush({ join_code: 'K7QX', status: 'live', time_left_seconds: 3600, horses: [] }));
+    answerLive(http);
     await settle();
     const page = el();
     expect(page.querySelector('td-crumbs .org-name.here')?.textContent?.trim()).toBe('Acme');
     expect(page.querySelector('td-panel.live a')?.getAttribute('href')).toBe('/race/K7QX');
     expect(page.querySelector('td-panel.races a')?.getAttribute('href')).toBe('/org/Acme/races');
     expect(page.querySelector('td-panel.league a')).toBeNull();
-    expect(page.querySelector('td-panel.market')?.classList.contains('disabled')).toBe(true);
+    expect(page.querySelector('td-panel.market')?.classList.contains('disabled')).toBe(false);
+    expect(page.querySelector('td-panel.market a')?.getAttribute('href')).toBe('/market/Acme/K7QX');
+    expect(page.querySelector('td-panel.market td-market-panel')).not.toBeNull();
     expect(page.textContent).not.toContain('TV view');
   });
 
@@ -91,6 +104,7 @@ describe('OrgPage', () => {
     answer(http, 'down');
     await settle();
     expect(el().querySelectorAll('.failed').length).toBe(3);
+    expect(el().querySelector('td-panel.market td-market-panel')).not.toBeNull();
     expect(el().querySelector('td-panel.league td-org-league-panel')).not.toBeNull();
   });
 });
@@ -117,7 +131,7 @@ describe('OrgPage data lifetime and league states', () => {
     http.match('/api/organisations/Acme/league/standings').forEach((r) => r.flush({ standings: null }));
     await settle();
     expect(onlyLoader()).toBe(true);
-    http.match('/api/races/K7QX').forEach((r) => r.flush({ join_code: 'K7QX', status: 'live', time_left_seconds: 3600, horses: [] }));
+    answerLive(http);
     await settle();
     expect(el().querySelector('td-loader')).toBeNull();
     expect(el().querySelectorAll('td-panel').length).toBeGreaterThan(0);
@@ -127,9 +141,56 @@ describe('OrgPage data lifetime and league states', () => {
     const { el, http, settle } = await open('/org/Acme');
     answer(http, RACES, 'down');
     await settle();
-    http.match('/api/races/K7QX').forEach((r) => r.flush({ join_code: 'K7QX', status: 'live', time_left_seconds: 3600, horses: [] }));
+    answerLive(http);
     await settle();
     expect(el().querySelector('td-panel.league .failed')?.textContent).toContain("Couldn't load the league");
+  });
+});
+
+describe('OrgPage market panel', () => {
+  it('keeps the one loader until the market has answered', async () => {
+    const { el, http, settle } = await open('/org/Acme');
+    answer(http);
+    await settle();
+    http.match('/api/races/K7QX').forEach((r) => r.flush(LIVE_DETAIL));
+    await settle();
+    expect(el().querySelector('td-loader')).not.toBeNull();
+    expect(el().querySelector('td-panel')).toBeNull();
+    answerLive(http);
+    await settle();
+    expect(el().querySelector('td-loader')).toBeNull();
+    expect(el().querySelector('td-panel.market')).not.toBeNull();
+  });
+
+  it('says so inside MARKET when the market fails, while the other panels render', async () => {
+    const { el, http, settle } = await open('/org/Acme');
+    answer(http);
+    await settle();
+    answerLive(http, 'down');
+    await settle();
+    expect(el().querySelector('td-panel.market .failed')?.textContent).toContain("Couldn't load the market.");
+    expect(el().querySelector('td-panel.live td-org-live-panel')).not.toBeNull();
+    expect(el().querySelector('td-panel.races td-org-races-panel')).not.toBeNull();
+    expect(el().querySelector('td-loader')).toBeNull();
+  });
+
+  it('links to the latest finished race, frozen, when nothing is live', async () => {
+    const { el, http, settle } = await open('/org/Acme');
+    answer(http, { org_name: 'Acme', races: RACES.races.filter((r) => r.status !== 'live') });
+    await settle();
+    http.match('/api/races/OLD1').forEach((r) => r.flush({ join_code: 'OLD1', status: 'finished', horses: [] }));
+    http.match('/api/races/OLD1/markets/history').forEach((r) => r.flush({ history: [] }));
+    await settle();
+    expect(el().querySelector('td-panel.market a')?.getAttribute('href')).toBe('/market/Acme/OLD1');
+    expect(el().querySelector('td-panel.market')?.textContent).toContain('No price history');
+  });
+
+  it('links to the org\u2019s market page, naming the next race, when none has run', async () => {
+    const { el, http, settle } = await open('/org/Acme');
+    answer(http, { org_name: 'Acme', races: [RACES.races[1]!] });
+    await settle();
+    expect(el().querySelector('td-panel.market a')?.getAttribute('href')).toBe('/market/Acme');
+    expect(el().querySelector('td-panel.market')?.textContent).toContain('Market opens when the next race starts');
   });
 });
 
@@ -248,7 +309,7 @@ describe('LeaguePage', () => {
     const { el, http, settle } = await open('/org/Acme');
     answerOrg(http);
     await settle();
-    http.match('/api/races/K7QX').forEach((r) => r.flush({ join_code: 'K7QX', status: 'live', time_left_seconds: 3600, horses: [] }));
+    answerLive(http);
     await settle();
     expect(el().querySelector('td-panel.league a')?.getAttribute('href')).toBe('/org/Acme/league');
   });

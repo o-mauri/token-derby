@@ -25,8 +25,7 @@
 // Each panel fills a fixed cell, so its height can shrink a long spine label to fit.
 @media (width >= 700px) { .grid > td-panel { container-type: size; } }
 
-.failed, .soon { margin: 0; height: 100%; display: grid; place-items: center; color: var(--td-text-muted); }
-.soon { font-size: var(--td-text-lg); }
+.failed { margin: 0; height: 100%; display: grid; place-items: center; color: var(--td-text-muted); }
 
 @media (width < 700px) {
   :host { height: auto; min-height: 100vh; }

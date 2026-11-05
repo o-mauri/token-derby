@@ -1,5 +1,5 @@
 // Preview data for /preview-org and /preview-org/races. Not part of production builds.
-import type { CollectedHat, GetRaceResponse, HorseColors, HorseView, ListOrgRacesResponse, RaceSummary, SeasonStandings } from '@token-derby/shared';
+import type { CollectedHat, GetMarketHistoryResponse, GetMarketsResponse, GetRaceResponse, HorseColors, HorseView, ListOrgRacesResponse, MarketSnapshot, RaceSummary, SeasonStandings } from '@token-derby/shared';
 import { PREVIEW_JOIN_CODE, previewRace } from './race-fixture';
 
 export const PREVIEW_ORG = 'Stackone';
@@ -87,6 +87,26 @@ export function previewLiveRace(opts: OrgPreviewOptions): GetRaceResponse {
     name: 'Anthropic Summer Championship (League Race (4/8))',
     horses: race.horses.map((h, i) => (i < LONG.length ? ({ ...h, name: LONG[i]! } as HorseView) : h)),
   };
+}
+
+// Win prices for the live field, drifting over eight snapshots so the panel's chart has lines to draw.
+const WIN_SHARES = [0.34, 0.27, 0.2, 0.12, 0.05, 0.02];
+function previewSnapshot(opts: OrgPreviewOptions, step: number): MarketSnapshot {
+  const horses = previewLiveRace(opts).horses;
+  const bucket = Math.floor(Date.now() / 60_000) - (7 - step) * 5;
+  const prices = horses.map((h, i) => {
+    const win = Math.max(0.01, (WIN_SHARES[i % WIN_SHARES.length] ?? 0.02) + (((i + step) % 3) - 1) * 0.015 * (step + 1) / 4);
+    return { horse_id: h.horse_id, joined: true, win, podium: Math.min(1, win * 2.4), division: null, divisionPodium: null };
+  });
+  return { race_id: 'preview', bucket, computed_at: new Date(bucket * 60_000).toISOString(), prices, not_joined: [] };
+}
+
+export function previewMarkets(opts: OrgPreviewOptions): GetMarketsResponse {
+  return { open: true, snapshot: previewSnapshot(opts, 7), horses: [] };
+}
+
+export function previewMarketHistory(opts: OrgPreviewOptions): GetMarketHistoryResponse {
+  return { history: Array.from({ length: 8 }, (_, i) => previewSnapshot(opts, i)) };
 }
 
 const DIVISION_NAMES = ['Premier', 'Championship', 'League One', 'League Two', 'National'];
