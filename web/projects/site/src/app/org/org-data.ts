@@ -85,7 +85,12 @@ export class OrgData {
   /** The panel race's last open market answer. */
   readonly market = linkedSignal<{ code: string | null; value: GetMarketsResponse | undefined }, GetMarketsResponse | undefined>({
     source: () => ({ code: this.marketCode(), value: this.marketPoll.value() }),
-    computation: (src, prev) => src.value ?? (prev && prev.source.code === src.code ? prev.value : undefined),
+    computation: (src, prev) => {
+      const kept = prev && prev.source.code === src.code ? prev.value : undefined;
+      // A closed answer while the race still reads live would drop the last open prices; keep those instead.
+      const closed = src.value && !src.value.open && src.value.opens_in_seconds === undefined;
+      return (closed && kept) || src.value || kept;
+    },
   });
   /** Every recorded snapshot of the panel race, or undefined until it answers. */
   readonly marketHistory = computed(() => this.historyPoll.value()?.history);

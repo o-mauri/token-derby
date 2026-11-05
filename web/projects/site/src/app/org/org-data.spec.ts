@@ -156,6 +156,14 @@ describe('OrgData', () => {
       expect(data.dashboardLoading()).toBe(false);
     });
 
+    it('keeps the last open prices when the market closes before the race reads finished', async () => {
+      const { data, market, settle } = await setup((o, r, m) => liveThenDone(m, o, r, { finished: false }));
+      expect(data.market()).toEqual(OPEN);
+      market.marketsResult = () => Promise.resolve({ open: false } as GetMarketsResponse);
+      await settle(60_000);
+      expect(data.market()).toEqual(OPEN);
+    });
+
     it('stops polling the history once the race finished long enough ago', async () => {
       const state = { finished: false };
       const { market, settle } = await setup((o, r, m) => liveThenDone(m, o, r, state));
