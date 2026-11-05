@@ -10,11 +10,27 @@ const H = 240;
 const PAD_AXES = { l: 34, r: 12, t: 14, b: 26 };
 const PAD_BARE = { l: 6, r: 6, t: 8, b: 8 };
 const GRID = [0, 0.25, 0.5, 0.75, 1];
+// Bare mode's y-range is the data's, widened by this fraction each side (and never narrower than MIN_SPAN).
+const FIT_PAD = 0.12;
+const MIN_SPAN = 0.02;
+
+/** The price range to plot: 0..1 with axes, else the lines' own min..max with a little room, kept within 0..1. */
+function priceRange(prices: number[], fit: boolean): { lo: number; hi: number } {
+  if (!fit || !prices.length) return { lo: 0, hi: 1 };
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const mid = (min + max) / 2;
+  const half = Math.max(max - min, MIN_SPAN) / 2 * (1 + 2 * FIT_PAD);
+  const lo = Math.max(0, mid - half);
+  const hi = Math.min(1, mid + half);
+  return { lo, hi };
+}
 
 type Point = { x: number; y: number; bucket: number; price: number };
 type Series = { id: string; name: string; colour: string; joined: boolean; pts: Point[]; attr: string };
 
-/** Price history: a line per horse over the race, y from 0 to 1, drawn only where a price was recorded.
+/** Price history: a line per horse over the race, drawn only where a price was recorded. y runs 0 to 1 with axes;
+ *  bare (no axes) it fits the lines' own range and drops the background, to sit directly on a panel.
  *  Hovering snaps a readout to the nearest recorded point; `highlight` picks a horse out from outside. */
 @Component({
   selector: 'td-price-chart',
@@ -48,7 +64,8 @@ export class PriceChart {
     const span = last - first;
     // The x domain is the whole history, so a late joiner's line starts partway across.
     const xOf = (bucket: number) => (span > 0 ? pad.l + ((bucket - first) / span) * plotW : pad.l);
-    const yOf = (price: number) => pad.t + (1 - price) * plotH;
+    const { lo, hi } = priceRange(this.lines().flatMap((l) => l.points.map((p) => p.price)), !this.axes());
+    const yOf = (price: number) => pad.t + (1 - (price - lo) / (hi - lo)) * plotH;
     const series: Series[] = this.lines().map((l) => {
       const pts = l.points.map((p) => ({ x: xOf(p.bucket), y: yOf(p.price), bucket: p.bucket, price: p.price }));
       return { id: l.horse.horse_id, name: l.horse.name, colour: l.colour, joined: l.horse.joined, pts, attr: pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') };

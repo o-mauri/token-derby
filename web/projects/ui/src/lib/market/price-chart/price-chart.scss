@@ -1,7 +1,7 @@
 :host { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
 .svg { display: block; width: 100%; flex: 1; min-height: 14rem; background: var(--td-chart-bg); border-radius: var(--td-radius); cursor: crosshair; touch-action: pan-y; }
-:host(.bare) .svg { min-height: 0; height: 100%; }
+:host(.bare) .svg { min-height: 0; height: 100%; background: none; }
 
 .grid { stroke: var(--td-chart-grid); stroke-width: 1; }
 .axis { fill: var(--td-chart-axis); font-family: var(--td-font-pixel); }
@@ -17,6 +17,8 @@
 // Outlined in the chart background so the readout stays legible over the lines.
 .readout { font-family: var(--td-font-pixel); paint-order: stroke; stroke: var(--td-chart-bg); stroke-width: 4px; pointer-events: none; }
 .readout .who { fill: var(--td-text); }
+// Bare charts sit on a panel, so outlines take the panel's colour instead.
+:host(.bare) .marker, :host(.bare) .readout { stroke: var(--td-surface-raised); }
 
 .empty { margin: auto; color: var(--td-text-muted); text-align: center; }
 

@@ -1,5 +1,5 @@
 import type { MarketPrice, MarketSnapshot } from '@token-derby/shared';
-import { assignLineColours, buildSections, chartLines, findRow, topThree } from './logic';
+import { assignLineColours, buildSections, chartLines, findRow, rankedJoined } from './logic';
 import type { BoardHorse, MarketRunner } from './models';
 
 const colors = { body: '#c00', mane: '#000', tail: '#000', saddle: '#333' };
@@ -88,11 +88,17 @@ describe('findRow', () => {
   });
 });
 
-describe('topThree', () => {
+describe('rankedJoined', () => {
+  it('lists every joined horse, best win price first', () => {
+    const hs = [horse('a'), horse('b'), horse('c'), horse('d'), horse('e')];
+    const ps = [price('a', { win: 0.2 }), price('b', { win: 0.4 }), price('c', { win: 0.3 }), price('d', { win: 0.05 }), price('e', { win: 0.1 })];
+    expect(rankedJoined(hs, ps).map((r) => r.horse.horse_id)).toEqual(['b', 'c', 'a', 'e', 'd']);
+  });
+
   it('ignores not-joined even when one is the favourite', () => {
     const hs = [horse('a'), horse('b'), horse('c'), horse('d'), horse('nj', undefined, false)];
     const ps = [price('a', { win: 0.2 }), price('b', { win: 0.4 }), price('c', { win: 0.3 }), price('d', { win: 0.1 }), price('nj', { win: 0.9 })];
-    expect(topThree(hs, ps).map((r) => r.horse.horse_id)).toEqual(['b', 'c', 'a']);
+    expect(rankedJoined(hs, ps).map((r) => r.horse.horse_id)).toEqual(['b', 'c', 'a', 'd']);
   });
 });
 

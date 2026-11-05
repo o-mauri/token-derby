@@ -67,10 +67,10 @@ export function findRow(sections: MarketSection[], id: string): MarketRow | null
   return null;
 }
 
-/** The three joined horses with the best win price. */
-export function topThree(horses: BoardHorse[], prices: MarketPrice[]): MarketRunner[] {
+/** Every joined horse, best win price first. */
+export function rankedJoined(horses: BoardHorse[], prices: MarketPrice[]): MarketRunner[] {
   const joined = joinPrices(horses.filter((h) => h.joined), prices);
-  return runners(joined, (h) => h.win).slice(0, 3);
+  return runners(joined, (h) => h.win);
 }
 
 function hexToRgb(hex: string): [number, number, number] {

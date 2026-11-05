@@ -1,7 +1,7 @@
 import type { GetMarketsResponse, GetRaceResponse, HorseView, MarketSnapshot, RaceHighlight, RaceSummary, SeasonStandings, StandingRow } from '@token-derby/shared';
 import { MARKET_OPEN_MIN, scoredOf } from '@token-derby/shared';
 import {
-  type BoardHorse, type PanelView, type MarketRunner, marketChartLines, topThree,
+  type BoardHorse, type PanelView, type MarketRunner, marketChartLines, rankedJoined,
   type LeagueDivisionView, type LeaguePanelView, type LivePanelView, type SeasonLink, type LiveRow, type MonthLink, type OrgRunner, type RacesPanelView,
   type ResultRow, type StatsPanelView, type UpcomingRow, startsIn, NEUTRAL_HORSE,
 } from '@token-derby/ui';
@@ -216,12 +216,12 @@ export function leaguePageView(standings: SeasonStandings, current: number): Lea
 
 
 function pricedView(kind: 'live' | 'final', code: string, snapshot: MarketSnapshot, history: MarketSnapshot[], horses: BoardHorse[]): PanelView {
-  const top: MarketRunner[] = topThree(horses, snapshot.prices);
+  const runners: MarketRunner[] = rankedJoined(horses, snapshot.prices);
   const newer = snapshot.bucket > (history.at(-1)?.bucket ?? -1);
-  return { kind, code, top, lines: marketChartLines(newer ? [...history, snapshot] : history, top, 'win') };
+  return { kind, code, runners, lines: marketChartLines(newer ? [...history, snapshot] : history, runners, 'win') };
 }
 
-/** The MARKET panel: the live race's top three, else the latest finished race frozen at its final prices (even with another
+/** The MARKET panel: the live race's joined runners in win order, else the latest finished race frozen at its final prices (even with another
  *  race scheduled), else when the next race starts. Null while a finished race's history is still on its way. `markets` is the last open answer, kept past the race's end until history lands. */
 export function marketPanelView(
   races: readonly RaceSummary[], markets: GetMarketsResponse | undefined, history: MarketSnapshot[] | undefined, horses: BoardHorse[], nowMs: number,

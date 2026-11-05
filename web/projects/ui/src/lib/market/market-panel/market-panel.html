@@ -23,18 +23,18 @@
           <span class="caption">TO WIN</span>
           @if (v.kind === 'final') { <span class="final">Final</span> }
         </div>
-        @for (r of top(); track r.id) {
-          <div class="runner">
-            <span class="place">{{ r.place }}</span>
-            <i class="silk" [style.background]="r.silk" aria-hidden="true"></i>
-            <span class="name-row"><span class="horse" [tdMarquee]="r.name">{{ r.name }}</span></span>
-            <span class="price">{{ r.price }}</span>
-          </div>
-        }
+        <div #rows class="rows">
+          @for (r of top(); track r.id) {
+            <div class="runner" [class.first]="r.place === 1">
+              <span class="place">{{ r.place }}</span>
+              <i class="silk" [style.background]="r.silk" aria-hidden="true"></i>
+              <span class="name-row"><span class="horse" [tdMarquee]="r.name">{{ r.name }}</span></span>
+              <span class="price">{{ r.price }}</span>
+            </div>
+          }
+        </div>
       </div>
-      @if (v.kind === 'live' || v.kind === 'final') {
-        <td-price-chart class="chart" [lines]="v.lines" [axes]="false" />
-      }
+      <td-price-chart class="chart" [lines]="lines()" [axes]="false" />
     </div>
   }
 }

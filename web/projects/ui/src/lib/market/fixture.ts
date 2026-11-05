@@ -1,6 +1,6 @@
 // Sample market data for the market component tests and stories (the v1 preview horses).
 import type { HorseColors, MarketPrice, MarketSnapshot } from '@token-derby/shared';
-import { buildSections, chartLines, findRow, topThree } from './logic';
+import { buildSections, chartLines, findRow, rankedJoined } from './logic';
 import type { BoardHorse, ChartLine, MarketRow, MarketRunner, MarketSection } from './models';
 
 const colors = (body: string, mane = '#1a1a1a'): HorseColors => ({ body, mane, tail: mane, saddle: '#333333' });
@@ -56,7 +56,7 @@ export const HISTORY: MarketSnapshot[] = Array.from({ length: COUNT }, (_, i) =>
 });
 
 export const WIN_LINES: ChartLine[] = chartLines(HISTORY, WIN_ROW.runners, 'win');
-export const TOP_THREE: MarketRunner[] = topThree(HORSES, PRICES);
-export const TOP_LINES: ChartLine[] = chartLines(HISTORY, TOP_THREE, 'win');
+export const RANKED: MarketRunner[] = rankedJoined(HORSES, PRICES);
+export const RANKED_LINES: ChartLine[] = chartLines(HISTORY, RANKED, 'win');
 
 export const runnerOf = (id: string): MarketRunner => WIN_ROW_WITH_NOT_JOINED.runners.find((r) => r.horse.horse_id === id)!;

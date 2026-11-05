@@ -45,6 +45,20 @@ describe('PriceChart', () => {
     expect(el.querySelectorAll('polyline.line').length).toBe(WIN_LINES.length);
   });
 
+  it('fits the y-range to the lines without axes, so they use the height', async () => {
+    const ys = (el: HTMLElement) => [...el.querySelectorAll('polyline.line')].flatMap((p) => p.getAttribute('points')!.split(' ').map((xy) => Number(xy.split(',')[1])));
+    const bare = ys((await render(WIN_LINES, false)).el);
+    // Plot area 8..232: the highest and lowest prices land near its top and bottom.
+    expect(Math.min(...bare)).toBeLessThan(40);
+    expect(Math.max(...bare)).toBeGreaterThan(200);
+  });
+
+  it('keeps the 0 to 1 range with axes', async () => {
+    const { el } = await render([{ ...WIN_LINES[0]!, points: [{ bucket: 1, price: 0.25 }, { bucket: 2, price: 0.75 }] }]);
+    // Plot area 14..214: 0.75 sits a quarter down, 0.25 three quarters down.
+    expect(el.querySelector('polyline.line')!.getAttribute('points')).toMatch(/,164\.0 .*,64\.0$/);
+  });
+
   it("starts a late joiner's line partway across", async () => {
     const { el } = await render(WIN_LINES);
     const lineOf = (name: string) => el.querySelector(`.series[data-name="${name}"] polyline.line`)!;

@@ -1,15 +1,18 @@
 @use '../../marquee';
 
-:host { display: grid; height: 100%; min-height: 0; }
+:host { display: grid; grid-template-rows: minmax(0, 1fr); height: 100%; min-height: 0; }
 
 .board {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--td-space-6);
   min-height: 0;
 }
 
-.top { display: grid; align-content: start; min-width: 0; }
+.top { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+// Fills what the panel leaves below the caption; the component shows only the rows that fit whole.
+.rows { flex: 1; min-height: 0; overflow: hidden; }
 .head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: var(--td-space-2); border-bottom: var(--td-line-thin) solid var(--td-border); }
 .caption { font-size: var(--td-text-sm); letter-spacing: var(--td-tracking-wide); color: var(--td-highlight); }
 .final { font-size: var(--td-text-xs); letter-spacing: var(--td-tracking-wide); text-transform: uppercase; color: var(--td-text-muted); border: var(--td-line-thin) solid var(--td-border); padding: 0 var(--td-space-3); }
@@ -23,12 +26,12 @@
   border-bottom: var(--td-line-thin) solid var(--td-border);
 }
 .place { color: var(--td-text-muted); }
-.runner:nth-child(2) .place { color: var(--td-medal-gold); }
+.runner.first .place { color: var(--td-medal-gold); }
 .silk { width: var(--td-space-2); height: 0.9em; }
 .name-row { overflow: hidden; white-space: nowrap; min-width: 0; }
 .price { color: var(--td-highlight); font-size: var(--td-text-lg); text-shadow: 0 0 6px color-mix(in srgb, var(--td-highlight) 45%, transparent); }
 
-.chart { min-height: 6rem; }
+.chart { min-height: 6rem; height: 100%; }
 
 .message { margin: 0; color: var(--td-text-muted); font-size: var(--td-text-lg); letter-spacing: var(--td-tracking); text-align: center; }
 :host > .message { place-self: center; }
@@ -39,6 +42,6 @@
 @include marquee.marquee('.horse');
 
 @container (width < 520px) {
-  .board { grid-template-columns: minmax(0, 1fr); }
+  .board { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .chart { height: 6rem; }
 }

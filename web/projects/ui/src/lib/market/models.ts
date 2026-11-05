@@ -19,7 +19,8 @@ export type MarketSection = { heading: string; runnerCount: number | null; rows:
 export type ChartLine = { horse: BoardHorse; colour: string; points: { bucket: number; price: number }[] };
 
 export type PanelView =
-  | { kind: 'live' | 'final'; code: string; top: MarketRunner[]; lines: ChartLine[] }
+  // Every joined runner in win order, with a line each in the same order.
+  | { kind: 'live' | 'final'; code: string; runners: MarketRunner[]; lines: ChartLine[] }
   | { kind: 'opens-in'; code: string; seconds: number }
   | { kind: 'no-history'; code: string }
   | { kind: 'next'; startsAt: string | null };
