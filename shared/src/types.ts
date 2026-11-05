@@ -130,11 +130,6 @@ export type Race = {
   stamina_config?: StaminaConfig;
   // Stamped with ended_at when the race is finalised, so org listings skip the horse lookup.
   result?: RaceResult;
-  // Mean ACTUAL ATTENDANCE (horse count, not the max_participants cap) of the
-  // org's last 10 finished races, stamped at creation so pricing never has to
-  // read race history. Absent for non-org races and for an org's first race;
-  // the market then falls back to the field's current size.
-  expected_field?: number;
 };
 
 export type HorseView = Horse & {

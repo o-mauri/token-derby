@@ -7,7 +7,6 @@ import {
   STABLE_HORSE_SK_PREFIX,
 } from './keys.js';
 import type { CollectedHat, HorseColors, StableHorse } from '@token-derby/shared';
-import { RECENT_PACES_WINDOW } from '@token-derby/shared';
 import { adjustEquippedAfterRemoval } from '../lib/hat-removal.js';
 
 /**
@@ -181,6 +180,7 @@ export async function recordHorseRaceResult(
   stable_horse_id: string,
   result: { final_scored_tokens: number; rank: number; pace: number | null },
 ): Promise<void> {
+  // recent_paces is append-only; readers keep only the last RECENT_PACES_WINDOW.
   const appendPace = result.pace !== null;
   try {
     await ddb.send(new UpdateCommand({
@@ -204,9 +204,6 @@ export async function recordHorseRaceResult(
     if (e?.name === 'ConditionalCheckFailedException') return;
     throw e;
   }
-  if (!appendPace) return;
-  // recent_paces is append-only; reads are bounded on access via
-  // recentPacePrior's RECENT_PACES_WINDOW slice.
 }
 
 export type ApplyRollInput = {

@@ -101,10 +101,8 @@ export interface Modifier {
 
   apply(ctx: ModifierContext): ModifierOutcome;
 
-  /**
-   * Optional: average multiplier over the first i × stepMinutes minutes of
-   * steady output, for i = 0..steps-1 (element 0 is the multiplier right now).
-   */
+  /** Optional: average multiplier over the first i × stepMinutes minutes of steady
+   *  output, for i = 0..steps-1 (element 0 is the multiplier right now). */
   project?(input: ProjectInput): ModifierMultiplier[];
 
   /**

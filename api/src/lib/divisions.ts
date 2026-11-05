@@ -2,10 +2,9 @@ import type { Race } from '@token-derby/shared';
 import { getLeague } from '../db/leagues.js';
 import { listSeasonStandingDivisions } from '../db/league-standings.js';
 
-// League fixtures only: stamps each horse's `division` from this season's
-// standings (unscored new entrants default to the bottom division) so both
-// the race view and the markets can group/price the field by division.
-// No-op — and returns undefined — for non-league races.
+// League fixtures only: stamps each horse's `division` from this season's standings
+// (new entrants go to the bottom division) and returns the division names.
+// Returns undefined, stamping nothing, for non-league races.
 export async function stampDivisions<T extends { stable_horse_id?: string; division?: number }>(
   race: Race, horses: T[],
 ): Promise<string[] | undefined> {
