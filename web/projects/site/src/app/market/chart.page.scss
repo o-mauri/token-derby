@@ -1,0 +1,18 @@
+:host { display: flex; flex-direction: column; min-height: 100vh; padding: var(--td-space-4) var(--td-space-5); gap: var(--td-space-5); box-sizing: border-box; }
+
+.loading { flex: 1; display: flex; }
+
+.chart { width: 100%; max-width: 80rem; margin: 0 auto; display: grid; gap: var(--td-space-6); min-width: 0; }
+
+.head { display: flex; align-items: center; gap: var(--td-space-5); flex-wrap: wrap; }
+.what { display: grid; gap: var(--td-space-1); min-width: 0; }
+.title { margin: 0; font-size: var(--td-text-xl); font-weight: normal; color: var(--td-highlight); letter-spacing: var(--td-tracking); }
+.group { font-size: var(--td-text-sm); color: var(--td-text-muted); letter-spacing: var(--td-tracking-wide); text-transform: uppercase; }
+
+.plot { min-width: 0; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--td-space-4); }
+
+@media (width < 700px) {
+  :host { padding: var(--td-space-4); }
+}

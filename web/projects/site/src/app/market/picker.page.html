@@ -1,0 +1,43 @@
+<site-market-header [parts]="crumbs" />
+
+<main class="column">
+  @if (!ready()) {
+    <td-loader />
+  } @else {
+    <h1 class="title">DERBYMARKET</h1>
+    <p class="pitch">Live odds on your organisation's race, from 10,000 simulated finishes that follow who usually races when.</p>
+
+    @if (session.signedIn()) {
+      <h2 class="heading" id="market-orgs">YOUR ORGS</h2>
+      @if (failed()) {
+        <p class="empty">Couldn't load your orgs.</p>
+      } @else if (!rows().length) {
+        <p class="empty">You're not in any orgs yet.</p>
+      } @else {
+        <nav class="orgs" aria-labelledby="market-orgs">
+          @for (row of rows(); track row.name) {
+            <a class="org" [routerLink]="['/market', row.name]">
+              <span class="name">{{ row.name }}</span>
+              @if (row.live; as live) {
+                <span class="live">LIVE</span><span class="detail">{{ live.name }}</span>
+              } @else if (row.next; as next) {
+                <span class="detail">Next race {{ when(next) }}</span>
+              } @else {
+                <span class="detail">No race scheduled</span>
+              }
+              <span class="go" aria-hidden="true">›</span>
+            </a>
+          }
+        </nav>
+      }
+      <td-go-box class="find" label="Another organisation" placeholder="myteam" [pattern]="orgPattern" [maxLength]="12"
+        invalidText="Org names are 1–12 letters or digits." action="Go" (go)="goOrg($event)" />
+    } @else {
+      <td-go-box class="find" label="Organisation name" placeholder="myteam" [pattern]="orgPattern" [maxLength]="12"
+        invalidText="Org names are 1–12 letters or digits." action="Go" (go)="goOrg($event)" />
+      <p class="divider">— or sign in —</p>
+      <td-google-button [href]="signInHref" />
+      <p class="note">Signing in shows who usually races but hasn't joined yet.</p>
+    }
+  }
+</main>

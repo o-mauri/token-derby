@@ -1,0 +1,41 @@
+<site-market-header [parts]="crumbs()" />
+
+@if (data.notFound()) {
+  <td-not-found [title]="notFoundTitle()" [message]="notFoundMessage()" backLabel="← All markets" (back)="allMarkets()" />
+} @else if (data.loading()) {
+  <div class="loading"><td-loader /></div>
+} @else {
+  @if (showNext()) {
+    @if (nextRace(); as n) {
+      <section class="next" role="status" aria-label="Next race">
+        <span class="label">Next race</span>
+        <span class="name">{{ n.name }} · {{ n.when }}</span>
+        <span class="label">Starts in</span>
+        <td-countdown [anchor]="n.anchor" />
+      </section>
+    }
+  }
+  @if (status(); as s) {
+    <td-market-status [state]="s" />
+  } @else {
+    @let race = data.race();
+    <main class="board">
+      <div class="status">
+        <p class="line">
+          <td-status-chip [status]="data.finished() ? 'finished' : 'live'" />
+          <strong class="race">{{ race?.name }}</strong>
+          <span class="meta">· {{ runners() }} runners ·</span>
+          @if (data.finished()) {
+            <span class="meta">final prices · race finished</span>
+          } @else {
+            <td-countdown class="left" [anchor]="data.timeLeft()" /><span class="meta">to run · prices update every minute</span>
+          }
+        </p>
+        @if (data.hasNotJoined()) {
+          <td-toggle class="not-joined" label="Show not-joined" [checked]="data.showNotJoined()" (checkedChange)="data.setShowNotJoined($event)" />
+        }
+      </div>
+      <td-market-board [sections]="data.sections()" [rowLink]="rowLink()" />
+    </main>
+  }
+}

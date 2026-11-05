@@ -1,0 +1,23 @@
+<site-market-header [parts]="crumbs()" />
+
+@if (data.chartLoading() || !row()) {
+  <div class="loading"><td-loader /></div>
+} @else {
+  @let r = row()!;
+  <main class="chart">
+    <div class="head">
+      <a td-button size="sm" class="back" [routerLink]="boardLink()">← All markets</a>
+      <div class="what">
+        <h1 class="title">{{ r.name }}</h1>
+        <span class="group">{{ group() }} · {{ r.runnerCount }} runners</span>
+      </div>
+    </div>
+    <td-price-chart class="plot" [lines]="lines()" [highlight]="hovered()" (hovered)="hovered.set($event)" />
+    <div class="cards">
+      @for (runner of r.runners; track runner.horse.horse_id) {
+        <td-market-runner-card [runner]="runner" [colour]="colour(runner)" [division]="division(runner)" [active]="hovered() === runner.horse.horse_id"
+          (mouseenter)="hovered.set(runner.horse.horse_id)" (mouseleave)="hovered.set(null)" />
+      }
+    </div>
+  </main>
+}
