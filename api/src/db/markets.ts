@@ -6,10 +6,9 @@ import type { MarketSnapshot } from '@token-derby/shared';
 export const HISTORY_INTERVAL_MIN = 5;
 export const HISTORY_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 
-// Current snapshot: overwritten every minute, read with a GetItem on the hot
-// path. History: appended every HISTORY_INTERVAL_MIN, queried by prefix. Kept
-// as separate sk namespaces on purpose — collapsing them would turn the
-// hot-path read into a query and make "current" ambiguous during a write race.
+// Current snapshot: overwritten every minute, read with a GetItem on the hot path.
+// History: appended every HISTORY_INTERVAL_MIN, queried by prefix. Separate sk
+// namespaces keep the hot-path read a GetItem and "current" unambiguous.
 const CURRENT_SK = 'MARKETS';
 const HISTORY_PREFIX = 'MARKETS#';
 const historySk = (bucket: number): string => HISTORY_PREFIX + String(bucket).padStart(12, '0');
@@ -58,16 +57,23 @@ export async function hasHistoryAt(race_id: string, bucket: number): Promise<boo
 // Zero-padded bucket in the sort key is what makes begins_with return
 // chronological order — without it, bucket 100 sorts after bucket 1000.
 export async function listHistory(race_id: string): Promise<MarketSnapshot[]> {
-  const { Items = [] } = await ddb.send(new QueryCommand({
-    TableName: TABLE,
-    KeyConditionExpression: 'pk = :pk AND begins_with(sk, :sk)',
-    ExpressionAttributeValues: {
-      ':pk': `${RACE_PK_PREFIX}${race_id}`,
-      ':sk': HISTORY_PREFIX,
-    },
-  }));
-  return Items.map((it) => {
-    const { pk: _pk, sk: _sk, ttl: _ttl, ...rest } = it;
-    return rest as MarketSnapshot;
-  });
+  const out: MarketSnapshot[] = [];
+  let ExclusiveStartKey: Record<string, any> | undefined;
+  do {
+    const page = await ddb.send(new QueryCommand({
+      TableName: TABLE,
+      KeyConditionExpression: 'pk = :pk AND begins_with(sk, :sk)',
+      ExpressionAttributeValues: {
+        ':pk': `${RACE_PK_PREFIX}${race_id}`,
+        ':sk': HISTORY_PREFIX,
+      },
+      ExclusiveStartKey,
+    }));
+    for (const it of page.Items ?? []) {
+      const { pk: _pk, sk: _sk, ttl: _ttl, ...rest } = it;
+      out.push(rest as MarketSnapshot);
+    }
+    ExclusiveStartKey = page.LastEvaluatedKey;
+  } while (ExclusiveStartKey);
+  return out;
 }

@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { GetCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import {
   getSnapshot, putSnapshot, appendHistory, listHistory,
   HISTORY_RETENTION_MS,
@@ -70,6 +70,23 @@ describe('market snapshots', () => {
     // window, converted to SECONDS — a ms value would be ~1000x too large.
     const expectedTtl = Math.floor((bucket * 60_000 + HISTORY_RETENTION_MS) / 1000);
     expect(Item!.ttl).toBe(expectedTtl);
+  });
+
+  it('reads every page of a long history', async () => {
+    const id = randomUUID();
+    for (const b of [100, 105, 110]) await appendHistory(snap(id, b, 0), HISTORY_RETENTION_MS);
+    // Force one row per page so the query has to follow LastEvaluatedKey.
+    const send = ddb.send.bind(ddb);
+    const spy = vi.spyOn(ddb, 'send').mockImplementation(((cmd: any) => {
+      if (cmd instanceof QueryCommand) cmd.input.Limit = 1;
+      return send(cmd);
+    }) as typeof ddb.send);
+    try {
+      expect((await listHistory(id)).map((h) => h.bucket)).toEqual([100, 105, 110]);
+      expect(spy.mock.calls.length).toBeGreaterThanOrEqual(3);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('keeps history separate from the current snapshot', async () => {

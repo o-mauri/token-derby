@@ -249,7 +249,9 @@ describe('tick: schedules', () => {
 });
 
 describe('tick: job runner', () => {
-  it('runs schedules, leagues, digests then markets', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('registers the schedules, leagues, digests and markets jobs, which run concurrently', () => {
     expect(JOBS.map((j) => j.name)).toEqual(['schedules', 'leagues', 'digests', 'markets']);
   });
 
@@ -264,6 +266,5 @@ describe('tick: job runner', () => {
 
     expect(marketsRun).toHaveBeenCalledTimes(1);
     expect(logged).toHaveBeenCalledWith('tick job failed', { job: 'schedules', error: 'boom' });
-    vi.restoreAllMocks();
   });
 });

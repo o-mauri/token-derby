@@ -49,6 +49,8 @@ export async function priceLiveMarkets(now: Date): Promise<void> {
   const nowMs = now.getTime();
   const races = await listRacesEndingAfter(new Date(nowMs - FINAL_WINDOW_MS - MAX_UTC_OFFSET_MS).toISOString());
   for (const race of races) {
+    // Markets are per org; an org-less race has no market to price.
+    if (!race.org_id) continue;
     try {
       const opensMs = Date.parse(race.start_time) + MARKET_OPEN_MIN * MIN;
       const endMs = finishMs(race);

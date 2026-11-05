@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { randomUUID } from 'node:crypto';
 import { priceLiveMarkets } from '../../src/tick/markets.js';
 import { getSnapshot, listHistory } from '../../src/db/markets.js';
 import * as horsesDb from '../../src/db/horses.js';
 import { setRaceEnded } from '../../src/db/races.js';
-import { seedLiveRace } from '../helpers/races.js';
+import { seedLiveRace as seedAnyRace } from '../helpers/races.js';
 
 const MIN = 60_000;
 const bucketOf = (ms: number) => Math.floor(ms / MIN);
+// Markets belong to orgs, so every priced race here has one.
+const seedLiveRace = (opts: Parameters<typeof seedAnyRace>[0]) => seedAnyRace({ orgId: `org-${randomUUID()}`, ...opts });
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -57,6 +60,12 @@ describe('priceLiveMarkets', () => {
     const rows = await listHistory(race.race_id);
     expect(rows.map((r) => r.bucket)).toEqual([bucketOf(endedMs)]);
     expect((await getSnapshot(race.race_id))?.bucket).toBe(bucketOf(endedMs));
+  });
+
+  it('skips a race with no org', async () => {
+    const { race } = await seedAnyRace({ runners: 2, elapsedMin: 30 });
+    await priceLiveMarkets(new Date());
+    expect(await getSnapshot(race.race_id)).toBeNull();
   });
 
   it('one race failing does not stop the next', async () => {
