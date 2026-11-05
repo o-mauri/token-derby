@@ -306,6 +306,19 @@ describe('heartbeat handler', () => {
       warn.mockRestore();
     });
 
+    it('does not move last_scored_at on a beat that only corrects earlier ones', async () => {
+      const race = await raceOf();
+      await race.send({ seq: 1, components: tokens(100) });
+      const before = (await race.horse()).last_scored_at;
+      expect(before).toBeDefined();
+      await new Promise((r) => setTimeout(r, 15));
+      await race.send({ seq: 2, components: tokens(0), previous: { seq: 1, components: tokens(100), counted: tokens(130) } });
+
+      const horse = await race.horse();
+      expect(horse.current_tokens).toBe(130);
+      expect(horse.last_scored_at).toBe(before);
+    });
+
     it('restates the previous beat\'s chart point so the graph still adds up to the horse', async () => {
       const { listSeriesPoints } = await import('../../src/db/series.js');
       const race = await raceOf();

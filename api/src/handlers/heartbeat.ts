@@ -195,7 +195,7 @@ export const handler: ApiHandler = async (event) => {
       ...(checksLedger && hasFamilyKeys(horse.model_tokens)
         ? { ledger_base: nextLedgerBase({ modelTokensAfter: newModelTokens, ledger, claimed: resolved.components }) }
         : {}),
-      ...(applied + fixTotal > 0 ? { scored_at: now.toISOString() } : {}),
+      ...(applied > 0 ? { scored_at: now.toISOString() } : {}),
       needsSeed: horse.scored_tokens === undefined || !hasFamilyKeys(horse.model_tokens),
       ...(horse.model_tokens && !hasFamilyKeys(horse.model_tokens) ? { legacyModelTokens: horse.model_tokens } : {}),
     });
