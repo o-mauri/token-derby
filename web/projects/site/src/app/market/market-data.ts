@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal, untracked } from '@angular/core';
+import { Injectable, computed, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { MARKET_OPEN_MIN, scoredOf, type ListOrgRacesResponse, type MarketSnapshot, type RaceSummary } from '@token-derby/shared';
 import { ApiError, buildSections, pollResource, type BoardHorse, type MarketStatusState } from '@token-derby/ui';
 import { OrgApi } from '../org/org-api';
@@ -82,14 +82,15 @@ export class MarketData {
     intervalMs: MINUTE_MS,
     until: () => true,
   });
-  // The code already followed to its org once; a second mismatch is not-found, never another redirect.
-  private readonly followedCode = signal<string | null>(null);
+  // The code followed to its org; another mismatch there is not-found, never another redirect.
+  private readonly followed = signal<{ code: string; org: string } | null>(null);
 
   /** Where a race under the wrong org lives. The page calls `follow` and navigates there. */
   readonly redirect = computed(() => {
     const code = this.lookupCode();
     const race = this.lookupPoll.value();
-    if (!code || !race?.organisation_name || this.followedCode() === code) return null;
+    const f = this.followed();
+    if (!code || !race?.organisation_name || (f?.code === code && f.org.toLowerCase() === this.org()?.toLowerCase())) return null;
     if (race.organisation_name.toLowerCase() === this.org()?.toLowerCase()) return null;
     return { org: race.organisation_name, code: race.join_code };
   });
@@ -145,11 +146,22 @@ export class MarketData {
   /** Every recorded snapshot of the race, oldest first; null until loaded. */
   readonly history = computed(() => this.historyPoll.value()?.history ?? null);
 
-  // Final prices are the last recorded snapshot; live ones are the latest poll.
+  // The race's last open snapshot, kept after the markets poll stops so a finishing race's board stays up.
+  private readonly lastLive = linkedSignal<{ code: string | null; snap: MarketSnapshot | null }, MarketSnapshot | null>({
+    source: () => {
+      const m = this.marketsPoll.value();
+      return { code: this.pickCode(), snap: m?.open ? m.snapshot : null };
+    },
+    computation: (src, prev) => src.snap ?? (prev && prev.source.code === src.code ? prev.value : null),
+  });
+
+  // Final prices are the last recorded snapshot (the last live one until history answers); live ones are the latest poll.
   private readonly snapshot = computed<MarketSnapshot | null>(() => {
-    if (this.finished()) return this.history()?.at(-1) ?? null;
-    const m = this.marketsPoll.value();
-    return m?.open ? m.snapshot : null;
+    if (this.finished()) {
+      const history = this.history();
+      return history ? (history.at(-1) ?? null) : this.lastLive();
+    }
+    return this.marketsPoll.value()?.open ? this.lastLive() : null;
   });
 
   // Scored, not raw tokens: the prices beside them are priced on scored tokens too.
@@ -186,7 +198,7 @@ export class MarketData {
     const race = this.race();
     if (!race) return error;
     if (this.finished()) {
-      if (this.history() === null) return error;
+      if (this.history() === null && !this.lastLive()) return error;
       return this.snapshot() ? 'board' : { kind: 'no-history', raceName: race.name };
     }
     if (race.status === 'pending') {
@@ -208,7 +220,7 @@ export class MarketData {
     if (waiting(this.racesPoll)) return true;
     if (!this.pick()) return false;
     if (waiting(this.racePoll) || (this.racePoll.value() && !this.race())) return true;
-    if (this.finished()) return waiting(this.historyPoll);
+    if (this.finished()) return waiting(this.historyPoll) && !this.lastLive();
     return this.race()?.status === 'live' && waiting(this.marketsPoll);
   });
 
@@ -217,7 +229,7 @@ export class MarketData {
 
   /** Switches to the org a mismatched race belongs to, once; the page then updates the URL. */
   follow(target: { org: string; code: string }): void {
-    this.followedCode.set(target.code.toUpperCase());
+    this.followed.set({ code: target.code.toUpperCase(), org: target.org });
     this.org.set(target.org);
   }
 

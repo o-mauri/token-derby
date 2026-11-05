@@ -1,8 +1,7 @@
 import type { CanMatchFn, Routes } from '@angular/router';
 import { ORG_NAME_PATTERN } from '@token-derby/shared';
 import { previewRoutes } from './preview/preview.routes';
-
-export const RACE_CODE_PATTERN = /^[A-Za-z0-9]+$/;
+import { RACE_CODE_PATTERN } from './route-patterns';
 
 /** Only well-formed join codes reach the race page; anything else falls through to not-found. */
 export const raceCodeGuard: CanMatchFn = (_route, segments) => RACE_CODE_PATTERN.test(segments[1]?.path ?? '');

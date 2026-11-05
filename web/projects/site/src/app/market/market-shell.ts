@@ -4,7 +4,7 @@ import { OrgApi } from '../org/org-api';
 import { MarketApi } from './market-api';
 import { MarketData } from './market-data';
 
-/** Holds the market data for the board and its charts, so moving between them reuses what's loaded. */
+/** Holds the market data for the board and its charts, so they share one set of polls. */
 @Component({
   selector: 'site-market-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,

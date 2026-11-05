@@ -18,7 +18,9 @@
           @for (row of rows(); track row.name) {
             <a class="org" [routerLink]="['/market', row.name]">
               <span class="name">{{ row.name }}</span>
-              @if (row.live; as live) {
+              @if (row.failed) {
+                <span class="detail">Couldn't load races</span>
+              } @else if (row.live; as live) {
                 <span class="live">LIVE</span><span class="detail">{{ live.name }}</span>
               } @else if (row.next; as next) {
                 <span class="detail">Next race {{ when(next) }}</span>

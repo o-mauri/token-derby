@@ -1,6 +1,6 @@
 import type { CanMatchFn, Route, Routes, UrlSegment } from '@angular/router';
 import { ORG_NAME_PATTERN } from '@token-derby/shared';
-import { RACE_CODE_PATTERN } from '../app.routes';
+import { RACE_CODE_PATTERN } from '../route-patterns';
 
 // The URL segment that fills the route's `:name` parameter.
 function param(route: Route, segments: UrlSegment[], name: string): string {

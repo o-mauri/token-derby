@@ -73,6 +73,17 @@ describe('PickerPage', () => {
     expect(el().querySelector('td-google-button')).toBeNull();
   });
 
+  it("says so on an org's row when its races fail to load", async () => {
+    const { el, http, settle } = await open(SIGNED_IN);
+    http.expectOne('/api/organisations').flush({ organisations: [{ org_id: '1', org_name: 'Acme' }] });
+    await settle();
+    http.expectOne('/api/organisations/Acme/races').flush({ code: 'INTERNAL', message: 'x' }, { status: 500, statusText: 'Error' });
+    await settle();
+    const row = el().querySelector('a.org');
+    expect(text(row)).toContain("Couldn't load races");
+    expect(text(row)).not.toContain('No race scheduled');
+  });
+
   it('carries the market header', async () => {
     const { el } = await open();
     expect([...el().querySelectorAll('td-crumbs .part')].map(text)).toEqual(['MARKET']);

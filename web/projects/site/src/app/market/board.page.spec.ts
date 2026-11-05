@@ -109,6 +109,31 @@ describe('BoardPage', () => {
     expect(page.querySelector('.next td-countdown')).not.toBeNull();
   });
 
+  it('keeps the board, with no loader, while a race that just finished loads its final prices', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const pending = open('/market/Acme');
+      for (let i = 0; i < 20; i++) await vi.advanceTimersByTimeAsync(1);
+      const { el, http, harness } = await pending;
+      const flush = async (replies: Record<string, unknown>) => {
+        for (let round = 0; round < 6; round++) {
+          http.match((req) => req.url in replies).forEach((req) => req.flush(replies[req.request.url] as object));
+          for (let i = 0; i < 5; i++) await vi.advanceTimersByTimeAsync(1);
+          await harness.fixture.whenStable();
+        }
+      };
+      await flush(LIVE);
+      expect(el().querySelector('td-market-board')).not.toBeNull();
+      await vi.advanceTimersByTimeAsync(60_000);
+      await flush({ ...LIVE, '/api/races/LIVE1': marketRace('LIVE1', 'finished'), '/api/races/LIVE1/markets': { open: false } });
+      expect(http.match('/api/races/LIVE1/markets/history').length).toBe(1);
+      expect(el().querySelector('td-loader')).toBeNull();
+      expect(el().querySelector('td-market-board')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('says the market opens in mm:ss before it opens', async () => {
     const { el, serve } = await open('/market/Acme');
     await serve({ ...LIVE, '/api/races/LIVE1/markets': { open: false, opens_in_seconds: 300 } });

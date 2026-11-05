@@ -61,6 +61,51 @@ describe('nextPendingRace and chooseRace', () => {
   });
 });
 
+// A race that goes from live to finished on the next minute's poll, with its history answered by hand.
+async function finishing() {
+  const s = await setup();
+  // The board on screen reads the live prices, as the page does.
+  expect(s.data.sections().length).toBeGreaterThan(0);
+  let answer!: { resolve: (v: GetMarketHistoryResponse) => void; reject: (e: unknown) => void };
+  s.f.race = (c) => Promise.resolve(marketRace(c, 'finished'));
+  s.f.markets = () => Promise.resolve({ open: false });
+  s.f.history = () => new Promise((resolve, reject) => (answer = { resolve, reject }));
+  await s.settle(60_000);
+  for (let i = 0; i < 3; i++) await s.settle(1);
+  const leader = () => s.data.sections()[0]!.rows[0]!.runners[0]!.horse.horse_id;
+  return { ...s, leader, answer: () => answer };
+}
+
+describe('MarketData when a live race finishes', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+  afterEach(() => vi.useRealTimers());
+
+  it('keeps the live board, without loading, while the final history is pending', async () => {
+    const { data, leader } = await finishing();
+    expect(data.finished()).toBe(true);
+    expect(data.loading()).toBe(false);
+    expect(data.state()).toBe('board');
+    expect(leader()).toBe('h1');
+  });
+
+  it('switches to the final prices when the history arrives', async () => {
+    const { data, leader, answer, settle } = await finishing();
+    answer().resolve(marketHistory());
+    await settle(1);
+    expect(data.state()).toBe('board');
+    expect(leader()).toBe('h3');
+  });
+
+  it('keeps the board when the final history fails', async () => {
+    const { data, leader, answer, settle } = await finishing();
+    answer().reject(new ApiError('NETWORK_ERROR', 'down', 0));
+    await settle(1);
+    expect(data.loading()).toBe(false);
+    expect(data.state()).toBe('board');
+    expect(leader()).toBe('h1');
+  });
+});
+
 describe('MarketData', () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
   afterEach(() => vi.useRealTimers());
@@ -157,6 +202,21 @@ describe('MarketData', () => {
     expect(data.org()).toBe('Quietco');
     expect(data.redirect()).toBeNull();
     expect(data.notFound()).toEqual({ race: 'XYZ' });
+  });
+
+  it('follows the same stale link again once the visitor has left the org it moved to', async () => {
+    const { data, settle, f } = await setup((f) => {
+      f.races = (org) => Promise.resolve(marketRaces(org, []));
+      f.race = (c) => Promise.resolve(marketRace(c, 'live', 'Quietco'));
+    }, new MemoryStorage(), 'XYZ');
+    data.follow(data.redirect()!);
+    for (let i = 0; i < 5; i++) await settle(1);
+    expect(data.notFound()).toEqual({ race: 'XYZ' });
+    f.race = (c) => Promise.resolve(marketRace(c, 'live', 'Quietco'));
+    data.org.set('Acme');
+    for (let i = 0; i < 5; i++) await settle(1);
+    expect(data.redirect()).toEqual({ org: 'Quietco', code: 'XYZ' });
+    expect(data.notFound()).toBeNull();
   });
 
   it('names the org when it does not exist', async () => {

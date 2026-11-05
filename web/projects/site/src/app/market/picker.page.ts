@@ -8,7 +8,7 @@ import { Session } from '../session/session';
 import { MarketHeader } from './market-header';
 import { nextPendingRace, startLabel } from './market-data';
 
-type PickerRow = { name: string; live: RaceSummary | null; next: RaceSummary | null };
+type PickerRow = { name: string; live: RaceSummary | null; next: RaceSummary | null; failed: boolean };
 
 /** /market — your orgs' markets when signed in; otherwise a box to go to an org by name, and sign-in. */
 @Component({
@@ -54,9 +54,9 @@ export class PickerPage {
     return Promise.all(sortOrgs(organisations).map(async ({ name }): Promise<PickerRow> => {
       try {
         const { races } = await this.orgApi.races(name);
-        return { name, live: races.find((r) => r.status === 'live') ?? null, next: nextPendingRace(races, Date.now()) };
+        return { name, live: races.find((r) => r.status === 'live') ?? null, next: nextPendingRace(races, Date.now()), failed: false };
       } catch {
-        return { name, live: null, next: null };
+        return { name, live: null, next: null, failed: true };
       }
     }));
   }
