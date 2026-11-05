@@ -9,7 +9,8 @@
 .title { margin: 0; font-size: var(--td-text-xl); font-weight: normal; color: var(--td-highlight); letter-spacing: var(--td-tracking); }
 .group { font-size: var(--td-text-sm); color: var(--td-text-muted); letter-spacing: var(--td-tracking-wide); text-transform: uppercase; }
 
-.plot { min-width: 0; }
+// The chart sizes to its host, so the page sets its height.
+.plot { min-width: 0; height: clamp(14rem, 45vh, 26rem); }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--td-space-4); }
 
