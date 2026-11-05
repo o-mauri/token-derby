@@ -103,8 +103,9 @@ describe('OrgPage', () => {
     const { el, http, settle } = await open('/org/Acme');
     answer(http, 'down');
     await settle();
-    expect(el().querySelectorAll('.failed').length).toBe(3);
-    expect(el().querySelector('td-panel.market td-market-panel')).not.toBeNull();
+    expect(el().querySelectorAll('.failed').length).toBe(4);
+    expect(el().querySelector('td-panel.market .failed')?.textContent).toContain("Couldn't load the market.");
+    expect(el().querySelector('td-panel.market td-market-panel')).toBeNull();
     expect(el().querySelector('td-panel.league td-org-league-panel')).not.toBeNull();
   });
 });

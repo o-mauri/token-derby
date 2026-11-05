@@ -6,6 +6,9 @@ import {
   type ResultRow, type StatsPanelView, type UpcomingRow, startsIn, NEUTRAL_HORSE,
 } from '@token-derby/ui';
 import { nextPendingRace } from '../market/market-data';
+import { currentLive, marketRace } from '../market/market-shared';
+
+export { boardHorses, currentLive, marketRace } from '../market/market-shared';
 
 // Stands in for a horse whose colours the API didn't send.
 const LOCALE = 'en-GB';
@@ -17,10 +20,6 @@ const shortDate = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 const byStart = (a: RaceSummary, b: RaceSummary) => Date.parse(a.start_time) - Date.parse(b.start_time);
 const finished = (races: readonly RaceSummary[]) => races.filter((r) => r.status === 'finished').sort(byStart);
 const pending = (races: readonly RaceSummary[]) => races.filter((r) => r.status === 'pending').sort(byStart);
-/** The live race the org pages follow: the most recently started, if two overlap. */
-export function currentLive(races: readonly RaceSummary[]): RaceSummary | undefined {
-  return races.filter((r) => r.status === 'live').sort(byStart).at(-1);
-}
 const MINUTE_MS = 60_000;
 const secondsUntil = (iso: string, nowMs: number) => Math.max(0, (Date.parse(iso) - nowMs) / 1000);
 
@@ -216,21 +215,6 @@ export function leaguePageView(standings: SeasonStandings, current: number): Lea
 }
 
 
-/** The race the MARKET panel follows: the live one, else the latest to have finished. */
-export function marketRace(races: readonly RaceSummary[]): RaceSummary | null {
-  const live = currentLive(races);
-  if (live) return live;
-  const endedAt = (r: RaceSummary) => Date.parse(r.ended_at ?? r.end_time);
-  return finished(races).sort((a, b) => endedAt(a) - endedAt(b)).at(-1) ?? null;
-}
-
-/** A race's joined horses as market runners. */
-export function boardHorses(race: GetRaceResponse | null): BoardHorse[] {
-  return (race?.horses ?? []).map((h) => ({
-    horse_id: h.horse_id, name: h.name, colors: h.colors, division: h.division, jockey: h.user_name, banked: scoredOf(h), rank: h.rank, joined: true,
-  }));
-}
-
 function pricedView(kind: 'live' | 'final', code: string, snapshot: MarketSnapshot, history: MarketSnapshot[], horses: BoardHorse[]): PanelView {
   const top: MarketRunner[] = topThree(horses, snapshot.prices);
   const newer = snapshot.bucket > (history.at(-1)?.bucket ?? -1);
@@ -238,10 +222,10 @@ function pricedView(kind: 'live' | 'final', code: string, snapshot: MarketSnapsh
 }
 
 /** The MARKET panel: the live race's top three, else the latest finished race frozen at its final prices (even with another
- *  race scheduled), else when the next race starts. `markets` is the last open answer, kept past the race's end until history lands. */
+ *  race scheduled), else when the next race starts. Null while a finished race's history is still on its way. `markets` is the last open answer, kept past the race's end until history lands. */
 export function marketPanelView(
   races: readonly RaceSummary[], markets: GetMarketsResponse | undefined, history: MarketSnapshot[] | undefined, horses: BoardHorse[], nowMs: number,
-): PanelView {
+): PanelView | null {
   const race = marketRace(races);
   if (!race) return { kind: 'next', startsAt: nextPendingRace(races, nowMs)?.start_time ?? null };
   const code = race.join_code;
@@ -253,6 +237,7 @@ export function marketPanelView(
     return { kind: 'opens-in', code, seconds: Math.max(0, Math.round((Date.parse(race.start_time) + MARKET_OPEN_MIN * MINUTE_MS - nowMs) / 1000)) };
   }
   const latest = open && open.bucket > (past.at(-1)?.bucket ?? -1) ? open : (past.at(-1) ?? open);
-  if (!latest) return { kind: 'no-history', code };
+  // A finished race whose history hasn't answered yet has nothing to show, which isn't the same as no history.
+  if (!latest) return history === undefined && !live ? null : { kind: 'no-history', code };
   return pricedView(live ? 'live' : 'final', code, latest, past, horses);
 }

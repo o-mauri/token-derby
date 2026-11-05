@@ -1,8 +1,8 @@
 import { SiteVersionSwitch } from '../version/version-switch';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  Button, Crumbs, LeaguePanel, LivePanel, Loader, MarketPanel, NotFound, Page, Panel, RacesPanel, StatsPanel, ThemePicker,
+  type PanelView, Button, Crumbs, LeaguePanel, LivePanel, Loader, MarketPanel, NotFound, Page, Panel, RacesPanel, StatsPanel, ThemePicker,
 } from '@token-derby/ui';
 import { OrgData } from './org-data';
 import { OrgOwner } from './settings/org-owner';
@@ -32,7 +32,11 @@ export class OrgPage {
   protected readonly league = computed(() => leaguePanelView(this.data.standings()));
   protected readonly stats = computed(() => statsPanelView(this.races()));
   protected readonly recent = computed(() => racesPanelView(this.races(), Date.now()));
-  protected readonly market = computed(() => marketPanelView(this.races(), this.data.market(), this.data.marketHistory(), this.data.marketHorses(), Date.now()));
+  // Holds the last view while a different finished race's history is on its way.
+  protected readonly market = linkedSignal<PanelView | null, PanelView>({
+    source: () => marketPanelView(this.races(), this.data.market(), this.data.marketHistory(), this.data.marketHorses(), Date.now()),
+    computation: (view, prev) => view ?? prev?.value ?? { kind: 'next', startsAt: null },
+  });
   protected readonly marketLink = computed(() => {
     const v = this.market();
     return 'code' in v ? ['/market', this.orgName(), v.code] : ['/market', this.orgName()];

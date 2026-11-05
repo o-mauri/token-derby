@@ -1,10 +1,11 @@
 import { Injectable, computed, inject, linkedSignal, signal, untracked } from '@angular/core';
-import { MARKET_OPEN_MIN, scoredOf, type ListOrgRacesResponse, type MarketSnapshot, type RaceSummary } from '@token-derby/shared';
+import { MARKET_OPEN_MIN, type ListOrgRacesResponse, type MarketSnapshot, type RaceSummary } from '@token-derby/shared';
 import { ApiError, buildSections, pollResource, type BoardHorse, type MarketStatusState } from '@token-derby/ui';
 import { OrgApi } from '../org/org-api';
 import { RaceApi } from '../race/race-api';
 import { SESSION_STORAGE } from '../session/session-storage';
 import { MarketApi } from './market-api';
+import { boardHorses, historyComplete, marketRace, pollWaiting } from './market-shared';
 
 const MINUTE_MS = 60_000;
 const SLOW_MS = 10 * MINUTE_MS;
@@ -26,9 +27,7 @@ export function nextPendingRace(races: readonly RaceSummary[], nowMs: number): R
 /** The race a board shows: the one with `code`, else the live race, else the latest finished. */
 export function chooseRace(races: readonly RaceSummary[], code: string | null): RaceSummary | null {
   if (code) return races.find((r) => r.join_code.toUpperCase() === code.toUpperCase()) ?? null;
-  return races.find((r) => r.status === 'live')
-    ?? races.filter((r) => r.status === 'finished').sort((a, b) => Date.parse(b.ended_at ?? b.end_time) - Date.parse(a.ended_at ?? a.end_time))[0]
-    ?? null;
+  return marketRace(races);
 }
 
 /** A race's start as "Thu 5 Nov, 09:00". */
@@ -141,7 +140,11 @@ export class MarketData {
     params: () => this.historyCode(),
     loader: (code: string) => this.marketApi.history(code),
     intervalMs: MINUTE_MS,
-    until: () => untracked(this.finished),
+    // After the finish, keeps polling until the final row lands (or the API's final window passes).
+    until: (res) => {
+      const race = untracked(this.race);
+      return untracked(this.finished) && !!race && historyComplete(res.history, race, Date.now());
+    },
   });
   /** Every recorded snapshot of the race, oldest first; null until loaded. */
   readonly history = computed(() => this.historyPoll.value()?.history ?? null);
@@ -168,9 +171,7 @@ export class MarketData {
   readonly horses = computed<BoardHorse[]>(() => {
     const race = this.race();
     if (!race) return [];
-    const joined = race.horses.map((h): BoardHorse => ({
-      horse_id: h.horse_id, name: h.name, colors: h.colors, division: h.division, jockey: h.user_name, banked: scoredOf(h), rank: h.rank, joined: true,
-    }));
+    const joined = boardHorses(race);
     const notJoined = (this.snapshot()?.not_joined ?? []).map((r): BoardHorse => ({ ...r, joined: false, banked: 0 }));
     return [...joined, ...notJoined];
   });
@@ -213,15 +214,14 @@ export class MarketData {
 
   /** Waiting on a first answer for anything the current view needs. A failure counts as an answer. */
   readonly loading = computed(() => {
-    const waiting = (p: { value: () => unknown; error: () => unknown }) => p.value() === undefined && p.error() === undefined;
     if (this.org() === null) return true;
     if (this.notFound()) return false;
     if (this.lookupCode()) return this.lookupPoll.error() === undefined;
-    if (waiting(this.racesPoll)) return true;
+    if (pollWaiting(this.racesPoll)) return true;
     if (!this.pick()) return false;
-    if (waiting(this.racePoll) || (this.racePoll.value() && !this.race())) return true;
-    if (this.finished()) return waiting(this.historyPoll) && !this.lastLive();
-    return this.race()?.status === 'live' && waiting(this.marketsPoll);
+    if (pollWaiting(this.racePoll) || (this.racePoll.value() && !this.race())) return true;
+    if (this.finished()) return pollWaiting(this.historyPoll) && !this.lastLive();
+    return this.race()?.status === 'live' && pollWaiting(this.marketsPoll);
   });
 
   /** The chart needs the history as well as the board. */

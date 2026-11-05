@@ -29,7 +29,7 @@
         @else { <td-org-stats-panel [view]="stats()" /> }
       </td-panel>
       <td-panel class="market" spine="MARKET" [link]="marketLink()">
-        @if (data.marketFailed()) { <p class="failed">Couldn't load the market.</p> }
+        @if (data.racesFailed() || data.marketFailed()) { <p class="failed">Couldn't load the market.</p> }
         @else { <td-market-panel [view]="market()" /> }
       </td-panel>
       <td-panel class="races" spine="RACES" [link]="['races']">

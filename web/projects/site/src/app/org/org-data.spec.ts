@@ -110,7 +110,7 @@ describe('OrgData', () => {
   describe('market panel', () => {
     const OPEN: GetMarketsResponse = { open: true, snapshot: { race_id: 'r', bucket: 9, computed_at: '', prices: [], not_joined: [] }, horses: [] };
     const liveThenDone = (market: FakeMarketApi, org: FakeOrgApi, race: FakeRaceApi, state: { finished: boolean }) => {
-      org.racesResult = () => Promise.resolve({ org_name: 'Acme', races: [summary('RACE', state.finished ? 'finished' : 'live')] });
+      org.racesResult = () => Promise.resolve({ org_name: 'Acme', races: [{ ...summary('RACE', state.finished ? 'finished' : 'live'), ...(state.finished ? { end_time: new Date(Date.now() - 11 * 60_000).toISOString() } : {}) }] });
       race.result = () => Promise.resolve({ join_code: 'RACE', status: state.finished ? 'finished' : 'live', horses: [{ horse_id: 'a', name: 'A', colors: {}, current_tokens: 1 }] } as unknown as GetRaceResponse);
       market.marketsResult = () => Promise.resolve(OPEN);
       market.historyResult = () => Promise.resolve({ history: [OPEN.open ? OPEN.snapshot : (undefined as never)] });
@@ -156,7 +156,7 @@ describe('OrgData', () => {
       expect(data.dashboardLoading()).toBe(false);
     });
 
-    it('stops polling the history once the race has finished', async () => {
+    it('stops polling the history once the race finished long enough ago', async () => {
       const state = { finished: false };
       const { market, settle } = await setup((o, r, m) => liveThenDone(m, o, r, state));
       state.finished = true;
@@ -164,6 +164,32 @@ describe('OrgData', () => {
       const calls = market.historyCalls;
       await settle(5 * 60_000);
       expect(market.historyCalls).toBe(calls);
+    });
+
+    it('keeps polling the history until the final row lands, then stops', async () => {
+      const nowBucket = Math.floor(Date.now() / 60_000);
+      const row = (bucket: number) => ({ race_id: 'r', bucket, computed_at: '', prices: [], not_joined: [] });
+      const { data, market, settle } = await setup((o, r, m) => {
+        o.racesResult = () => Promise.resolve({ org_name: 'Acme', races: [{ ...summary('DONE', 'finished'), end_time: new Date(Date.now() - 60_000).toISOString() }] });
+        r.result = () => Promise.resolve({ join_code: 'DONE', status: 'finished', horses: [] } as unknown as GetRaceResponse);
+        m.historyResult = () => Promise.resolve({ history: m.historyCalls > 1 ? [row(nowBucket - 30), row(nowBucket)] : [row(nowBucket - 30)] });
+      });
+      expect(market.historyCalls).toBe(1);
+      expect(data.marketHistory()).toHaveLength(1);
+      await settle(60_000);
+      expect(market.historyCalls).toBe(2);
+      expect(data.marketHistory()).toHaveLength(2);
+      await settle(5 * 60_000);
+      expect(market.historyCalls).toBe(2);
+    });
+
+    it('stops looking for a final row ten minutes after the race ended', async () => {
+      const { market, settle } = await setup((o, r) => {
+        o.racesResult = () => Promise.resolve({ org_name: 'Acme', races: [{ ...summary('DONE', 'finished'), end_time: new Date(Date.now() - 11 * 60_000).toISOString() }] });
+        r.result = () => Promise.resolve({ join_code: 'DONE', status: 'finished', horses: [] } as unknown as GetRaceResponse);
+      });
+      await settle(5 * 60_000);
+      expect(market.historyCalls).toBe(1);
     });
 
     it('flags a failed market without holding the loader', async () => {

@@ -247,6 +247,7 @@ describe('leaguePageView', () => {
 
 
 describe('marketPanelView', () => {
+  const must = (...a: Parameters<typeof marketPanelView>) => marketPanelView(...a)!;
   const colours = (body: string) => ({ body, mane: '#000000', tail: '#000000', saddle: '#C0392B' });
   const board = (id: string, joined = true): BoardHorse => ({ horse_id: id, name: `Horse ${id}`, colors: colours(id === 'a' ? '#C8102E' : id === 'b' ? '#0F6E6E' : id === 'c' ? '#B8860B' : '#6A4C93'), joined });
   const HORSES = [board('a'), board('b'), board('c'), board('d')];
@@ -261,7 +262,7 @@ describe('marketPanelView', () => {
 
   it('shows the live top three in win order, each with a price line', () => {
     const now = snap(10, { a: 0.1, b: 0.5, c: 0.3, d: 0.05 });
-    const v = marketPanelView([liveRace, done], open(now), [snap(5, { a: 0.2, b: 0.4, c: 0.3, d: 0.1 })], HORSES, NOW);
+    const v = must([liveRace, done], open(now), [snap(5, { a: 0.2, b: 0.4, c: 0.3, d: 0.1 })], HORSES, NOW);
     if (v.kind !== 'live') throw new Error(`expected live, got ${v.kind}`);
     expect(v.code).toBe('LIVE');
     expect(v.top.map((r) => r.horse.horse_id)).toEqual(['b', 'c', 'a']);
@@ -273,7 +274,7 @@ describe('marketPanelView', () => {
   });
 
   it('freezes a finished race at its last snapshot even when the next race is scheduled', () => {
-    const v = marketPanelView([done, next], undefined, [snap(5, { a: 0.2, b: 0.4 }), snap(10, { a: 0.7, b: 0.1, c: 0.1 })], HORSES, NOW);
+    const v = must([done, next], undefined, [snap(5, { a: 0.2, b: 0.4 }), snap(10, { a: 0.7, b: 0.1, c: 0.1 })], HORSES, NOW);
     if (v.kind !== 'final') throw new Error(`expected final, got ${v.kind}`);
     expect(v.code).toBe('DONE');
     expect(v.top[0]!.horse.horse_id).toBe('a');
@@ -291,14 +292,19 @@ describe('marketPanelView', () => {
   it('leaves a not-joined favourite out of the top three', () => {
     const horses = [...HORSES, board('nj', false)];
     const s = snap(10, { a: 0.2, b: 0.2, c: 0.1, d: 0.1 }, { prices: [...['a', 'b', 'c', 'd'].map((id) => price(id, 0.1)), price('nj', 0.6, false)] });
-    const v = marketPanelView([liveRace], open(s), [], horses, NOW);
+    const v = must([liveRace], open(s), [], horses, NOW);
     if (v.kind !== 'live') throw new Error('expected live');
     expect(v.top.map((r) => r.horse.horse_id)).not.toContain('nj');
     expect(v.top).toHaveLength(3);
   });
 
+  it('has no view yet for a finished race whose history has not answered, but says so once it answers empty', () => {
+    expect(marketPanelView([done], undefined, undefined, HORSES, NOW)).toBeNull();
+    expect(marketPanelView([done], undefined, [], HORSES, NOW)).toEqual({ kind: 'no-history', code: 'DONE' });
+  });
+
   it('keeps the last open snapshot on show after the race ends, until history catches up', () => {
-    const v = marketPanelView([done], open(snap(10, { a: 0.6, b: 0.2 })), undefined, HORSES, NOW);
+    const v = must([done], open(snap(10, { a: 0.6, b: 0.2 })), undefined, HORSES, NOW);
     if (v.kind !== 'final') throw new Error('expected final');
     expect(v.top[0]!.horse.horse_id).toBe('a');
   });

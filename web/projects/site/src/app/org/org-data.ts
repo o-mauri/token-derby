@@ -4,7 +4,7 @@ import { ApiError, pollResource, type BoardHorse } from '@token-derby/ui';
 import { MarketApi } from '../market/market-api';
 import { RaceApi } from '../race/race-api';
 import { OrgApi } from './org-api';
-import { boardHorses, currentLive, marketRace } from './org-view';
+import { boardHorses, currentLive, marketRace, pollFailed, pollWaiting, historyComplete } from '../market/market-shared';
 
 const QUICK_MS = 60_000;
 const SLOW_MS = 10 * 60_000;
@@ -56,19 +56,23 @@ export class OrgData {
   });
 
   // The MARKET panel's race: the live one, else the latest finished.
-  private readonly marketCode = computed(() => marketRace(this.races()?.races ?? [])?.join_code ?? null);
+  private readonly marketRaceSummary = computed(() => marketRace(this.races()?.races ?? []));
+  private readonly marketCode = computed(() => this.marketRaceSummary()?.join_code ?? null);
   private readonly marketLive = computed(() => this.liveCode() !== null);
   private readonly marketPoll = pollResource({
     params: () => this.liveCode(),
     loader: (code: string) => this.marketApi.markets(code),
     intervalMs: QUICK_MS,
   });
-  // A finished race is fetched once more after it ends, then stops; a live one keeps polling.
+  // Polls on after the race ends until its final row lands (or the API's final window passes).
   private readonly historyPoll = pollResource({
     params: () => this.marketCode(),
     loader: (code: string) => this.marketApi.history(code),
     intervalMs: QUICK_MS,
-    until: () => !untracked(this.marketLive),
+    until: (res) => {
+      const race = untracked(this.marketRaceSummary);
+      return !!race && race.status !== 'live' && historyComplete(res.history, race, Date.now());
+    },
   });
   private readonly finishedPoll = pollResource({
     params: () => (this.marketLive() ? null : this.marketCode()),
@@ -92,13 +96,11 @@ export class OrgData {
   });
   /** The panel's data failed with nothing loaded yet; a later failure keeps what's showing. */
   readonly marketFailed = computed(() => {
-    const failed = (p: { value: () => unknown; error: () => unknown }) => p.error() !== undefined && p.value() === undefined;
-    return failed(this.marketPoll) || failed(this.historyPoll) || failed(this.finishedPoll) || (this.marketLive() && failed(this.livePoll));
+    return pollFailed(this.marketPoll) || pollFailed(this.historyPoll) || pollFailed(this.finishedPoll) || (this.marketLive() && pollFailed(this.livePoll));
   });
   private readonly marketWaiting = computed(() => {
-    const waiting = (p: { value: () => unknown; error: () => unknown }) => p.value() === undefined && p.error() === undefined;
     if (this.marketCode() === null) return false;
-    return waiting(this.historyPoll) || (this.marketLive() ? waiting(this.marketPoll) : waiting(this.finishedPoll));
+    return pollWaiting(this.historyPoll) || (this.marketLive() ? pollWaiting(this.marketPoll) : pollWaiting(this.finishedPoll));
   });
   // Waits for the panel's first answers only; races finishing or starting later never bring the loader back.
   private readonly marketSettled = linkedSignal<{ name: string | null; ready: boolean }, boolean>({

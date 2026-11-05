@@ -5,7 +5,7 @@ import { OrgApi } from '../org/org-api';
 import { RaceApi } from '../race/race-api';
 import { MemoryStorage } from '../session/memory-storage';
 import { SESSION_STORAGE } from '../session/session-storage';
-import { marketHistory, marketRace, marketRaces, marketSummary, openMarkets } from '../preview/market-fixture';
+import { MARKET_PRICES, marketHistory, marketRace, marketRaces, marketSnapshot, marketSummary, openMarkets } from '../preview/market-fixture';
 import { MarketApi } from './market-api';
 import { MarketData, NOT_JOINED_KEY, chooseRace, nextPendingRace } from './market-data';
 
@@ -103,6 +103,30 @@ describe('MarketData when a live race finishes', () => {
     expect(data.loading()).toBe(false);
     expect(data.state()).toBe('board');
     expect(leader()).toBe('h1');
+  });
+});
+
+describe('MarketData history after a finish', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+  afterEach(() => vi.useRealTimers());
+
+  it('keeps polling until the final row lands, then stops, ending on the true final prices', async () => {
+    const nowBucket = Math.floor(Date.now() / 60_000);
+    const early = { history: [marketSnapshot(nowBucket - 30)] };
+    const final = MARKET_PRICES.map((p) => (p.horse_id === 'h3' ? { ...p, win: 0.9 } : p.joined ? { ...p, win: 0.03 } : p));
+    const answers = [early, { history: [...early.history, marketSnapshot(nowBucket, final, [])] }];
+    const { data, f, settle } = await setup((fk) => {
+      fk.races = () => Promise.resolve(marketRaces('Acme', [marketSummary('DONE', 'finished', -10 * HOUR)]));
+      fk.race = (c) => Promise.resolve(marketRace(c, 'finished', 'Acme', { end_time: new Date(Date.now() - 60_000).toISOString() }));
+      fk.history = () => Promise.resolve(answers[Math.min(fk.calls.history - 1, 1)]!);
+    });
+    expect(f.calls.history).toBe(1);
+    expect(data.sections()[0]!.rows[0]!.runners[0]!.horse.horse_id).toBe('h1');
+    await settle(60_000);
+    expect(f.calls.history).toBe(2);
+    expect(data.sections()[0]!.rows[0]!.runners[0]!.horse.horse_id).toBe('h3');
+    await settle(5 * 60_000);
+    expect(f.calls.history).toBe(2);
   });
 });
 
