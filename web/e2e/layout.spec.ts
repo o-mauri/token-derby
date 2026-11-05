@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { fakeApi, test, type Routes } from './support/fake-api';
-import { PREVIEW_JOIN_CODE, PREVIEW_ORG, accountRoutes, paddockRoutes, memberOrgRoutes, myOrgs, orgRoutes, raceRoutes, settingsRoutes } from './support/fixtures';
+import { MARKET_CODE, MARKET_ORG, PREVIEW_JOIN_CODE, PREVIEW_ORG, accountRoutes, marketRoutes, paddockRoutes, memberOrgRoutes, myOrgs, orgRoutes, raceRoutes, settingsRoutes } from './support/fixtures';
 import { signIn } from './support/session';
 
 /** `knownIssue` keeps a failing case visible in every report until the page is fixed. */
@@ -22,6 +22,10 @@ const CASES: Case[] = [
   { path: `/org/${PREVIEW_ORG}/settings/racing`, routes: settingsRoutes(true), signedIn: true },
   { path: '/cli', routes: {}, signedIn: true },
   { path: '/paddock', routes: paddockRoutes(), signedIn: true },
+  { path: '/market', routes: {} },
+  { path: '/market', routes: { ...myOrgs(['Acme']), ...marketRoutes() }, signedIn: true },
+  { path: `/market/${MARKET_ORG}`, routes: marketRoutes() },
+  { path: `/market/${MARKET_ORG}/${MARKET_CODE}/win`, routes: marketRoutes(), mayScroll: true },
 ];
 
 for (const c of CASES) {

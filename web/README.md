@@ -76,6 +76,17 @@ npm run e2e:ui   # Playwright's UI mode, against the last build
 - Three projects: `desktop` (1366×768), `phone` (390×844) and `phone-small` (360×780). Behaviour specs run on desktop; `layout.spec.ts` checks every page on all three for sideways scroll, and for page scroll on desktop.
 - Web fonts load from Google Fonts for real, since VT323's narrow metrics are what keep pages within a phone's width. The run needs network access.
 
+## Derbymarket
+
+Win, podium and division prices for a race, simulated from the live field.
+
+- `/market` picks an org, `/market/:org` shows its live (else latest finished) race, `/market/:org/:code` a specific race, and `/market/:org/:code/:market` one market's price chart. Pages live in `projects/site/src/app/market/`; the shared `MarketData` is provided by `MarketShell`.
+- The org dashboard's MARKET panel shows the live race's top three and a win-price chart, and links to its board.
+- Prices come from a per-minute tick: `TickFn` runs the schedules, leagues, digests and markets jobs every minute, and the markets job writes a snapshot every 5 minutes (kept 14 days). A failing race doesn't stop the other jobs.
+- Two public endpoints: `GET /api/races/:join_code/markets` (latest prices, or when the market opens) and `GET /api/races/:join_code/markets/history` (every snapshot, oldest first). Not-joined runners are only sent to org members.
+- Previews: `/preview-market` (picker), `/preview-market/live`, `/finished`, `/not-open`, `/no-history` and `/chart`; `/preview-org` shows the panel live, final and empty. Dev builds only.
+- Market pages are v2-only: v1 shows "Only on the new site", and "Use v1" leaves for `/`.
+
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

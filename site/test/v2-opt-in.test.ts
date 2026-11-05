@@ -42,7 +42,7 @@ describe('v2 opt-in', () => {
   });
 
   it('knows the pages that only exist in v2', () => {
-    for (const p of ['/paddock', '/account', '/account/devices', '/org/acme/races', '/org/acme/league', '/org/acme/settings', '/org/acme/settings/racing', '/catalog/rare', '/link-google', '/paddock/']) {
+    for (const p of ['/paddock', '/account', '/account/devices', '/org/acme/races', '/org/acme/league', '/org/acme/settings', '/org/acme/settings/racing', '/catalog/rare', '/link-google', '/paddock/', '/market', '/market/acme', '/market/acme/ABC/win']) {
       expect(isV2OnlyPath(p), p).toBe(true);
     }
     for (const p of ['/', '/org/acme', '/org/acme/live', '/catalog', '/link', '/race/ABC', '/nope']) {

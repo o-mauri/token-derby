@@ -122,3 +122,9 @@ test('a v2-only link on v1 offers Try v2', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Only on the new site' })).toBeVisible();
   await expect(page.locator('#app').getByRole('button', { name: 'Try v2' })).toBeVisible();
 });
+
+test('a market link on v1 offers Try v2', async ({ page }) => {
+  await page.goto('/market');
+  await expect(page.getByRole('heading', { name: 'Only on the new site' })).toBeVisible();
+  await expect(page.locator('#app').getByRole('button', { name: 'Try v2' })).toBeVisible();
+});

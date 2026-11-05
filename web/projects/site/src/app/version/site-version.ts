@@ -8,6 +8,7 @@ const V1_EQUIVALENT: readonly [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^\/org\/([^/]+)\/(races|league|settings(\/.*)?)$/, (m) => `/org/${m[1]}`],
   [/^\/catalog\/[^/]+$/, () => '/catalog'],
   [/^\/link-google$/, () => '/link'],
+  [/^\/market(\/.*)?$/, () => '/'],
 ];
 
 /** Where a v2 URL lands on v1: v2-only pages go to their nearest v1 page; the hash is dropped. */

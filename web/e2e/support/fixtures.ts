@@ -1,10 +1,11 @@
 // Route maps for fakeApi, built from the site's preview fixtures so tests and /preview-* pages share data.
 import type {
-  CliAuthApproveResponse, DeleteDeviceResponse, DeviceRecord, DivisionConfig, GetLeagueStandingsResponse, GetOrgLeagueResponse, GetOrgRaceSettingsResponse,
+  CliAuthApproveResponse, DeleteDeviceResponse, DeviceRecord, DivisionConfig, GetLeagueStandingsResponse, GetMarketHistoryResponse, GetMarketsResponse, GetOrgLeagueResponse, GetOrgRaceSettingsResponse,
   GetJockeyResponse, GetOrgScheduleResponse, GetOrgSlackResponse, GetOrgWebhookResponse, GetOrganisationResponse, GetRaceResponse, GetRaceSeriesResponse, League,
   ListDevicesResponse, ListOrgRacesResponse, ListOrganisationsResponse, ListStableResponse, OrgMembersResponse, SetOrgRaceSettingsResponse, StableHorse, UpdateJockeyResponse, WebSessionsDeleteAllResponse,
 } from '@token-derby/shared';
-import { PREVIEW_ORG, previewLiveRace, previewOrgRaces, previewOrgStandings, type OrgPreviewOptions } from '../../projects/site/src/app/preview/org-fixture';
+import { PREVIEW_ORG, previewLiveRace, previewMarketHistory, previewMarkets, previewOrgRaces, previewOrgStandings, type OrgPreviewOptions } from '../../projects/site/src/app/preview/org-fixture';
+import { marketHistory, marketRace, marketRaces, marketSummary, openMarkets } from '../../projects/site/src/app/preview/market-fixture';
 import { PREVIEW_JOIN_CODE, PREVIEW_SERIES, previewRace, type PreviewRaceState } from '../../projects/site/src/app/preview/race-fixture';
 import { ok, type Routes } from './fake-api';
 
@@ -48,6 +49,23 @@ export function orgRoutes(opts: Partial<OrgPreviewOptions> = {}): Routes {
     [`GET ${base}/league/standings`]: ok<GetLeagueStandingsResponse>({ standings: previewOrgStandings(o) }),
     [`GET /api/races/${PREVIEW_JOIN_CODE}`]: ok<GetRaceResponse>(previewLiveRace(o)),
     [`GET /api/races/${PREVIEW_JOIN_CODE}/series`]: ok<GetRaceSeriesResponse>(PREVIEW_SERIES),
+    // The dashboard's MARKET panel prices the live race.
+    [`GET /api/races/${PREVIEW_JOIN_CODE}/markets`]: ok<GetMarketsResponse>(previewMarkets(o)),
+    [`GET /api/races/${PREVIEW_JOIN_CODE}/markets/history`]: ok<GetMarketHistoryResponse>(previewMarketHistory(o)),
+  };
+}
+
+export const MARKET_ORG = 'Acme';
+export const MARKET_CODE = 'LIVE';
+
+/** The market pages for org Acme: a live race (LIVE) and a finished one (DONE), both with prices and history. */
+export function marketRoutes(): Routes {
+  const races = marketRaces(MARKET_ORG, [marketSummary(MARKET_CODE, 'live', -2 * 3_600_000), marketSummary('DONE', 'finished', -9 * 3_600_000)]);
+  return {
+    [`GET /api/organisations/${MARKET_ORG}/races`]: ok<ListOrgRacesResponse>(races),
+    [`GET /api/races/${MARKET_CODE}`]: ok<GetRaceResponse>(marketRace(MARKET_CODE, 'live', MARKET_ORG)),
+    [`GET /api/races/${MARKET_CODE}/markets`]: ok<GetMarketsResponse>(openMarkets()),
+    [`GET /api/races/${MARKET_CODE}/markets/history`]: ok<GetMarketHistoryResponse>(marketHistory()),
   };
 }
 

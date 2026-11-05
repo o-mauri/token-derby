@@ -6,7 +6,7 @@ const YEAR_SECONDS = 31_536_000;
 
 const V2_ONLY: readonly RegExp[] = [
   /^\/paddock$/, /^\/account(\/devices)?$/, /^\/org\/[^/]+\/(races|league|settings(\/.*)?)$/,
-  /^\/catalog\/[^/]+$/, /^\/link-google$/,
+  /^\/catalog\/[^/]+$/, /^\/link-google$/, /^\/market(\/.*)?$/,
 ];
 
 export function isV2(doc: Document): boolean {

@@ -15,6 +15,7 @@ import { previewSessionStorage } from './home-fixture';
 import { previewAccountStorage } from './account-fixture';
 import { accountFixtureInterceptor } from './account-fixture.interceptor';
 import { cliFixtureInterceptor, previewCliStart } from './cli-fixture.interceptor';
+import { marketFixtureInterceptor, MARKET_PREVIEW_ORG } from './market-fixture.interceptor';
 import { CLI_PREVIEW_START } from '../cli/cli-preview';
 
 // Each preview gets its own HttpClient and RaceApi, so the fixtures never reach the real app's requests.
@@ -83,4 +84,25 @@ const cli: Route = {
   loadComponent: () => import('../cli/cli-approve.page').then((m) => m.CliApprovePage),
 };
 
-export const previewRoutes: Routes = [race('preview-race'), race('preview-loader'), race('preview-not-found'), org, home, account, cli];
+// The market pages over a fixture org: the picker, a board per state (live, finished, not-open, no-history) and a chart.
+const marketBoard = (path: string, code: string): Route => ({ path, data: { org: MARKET_PREVIEW_ORG, code }, loadComponent: () => import('../market/board.page').then((m) => m.BoardPage) });
+const market: Route = {
+  path: 'preview-market',
+  providers: [
+    { provide: SESSION_STORAGE, useFactory: previewAccountStorage },
+    Session,
+    provideHttpClient(withInterceptors([sessionAuth, apiErrors, marketFixtureInterceptor])),
+    RaceApi,
+  ],
+  loadComponent: () => import('../market/market-shell').then((m) => m.MarketShell),
+  children: [
+    { path: '', pathMatch: 'full', loadComponent: () => import('../market/picker.page').then((m) => m.PickerPage) },
+    marketBoard('live', 'LIVE'),
+    marketBoard('finished', 'DONE'),
+    marketBoard('not-open', 'SOON'),
+    marketBoard('no-history', 'NOHIST'),
+    { path: 'chart', data: { org: MARKET_PREVIEW_ORG, code: 'LIVE', market: 'win' }, loadComponent: () => import('../market/chart.page').then((m) => m.ChartPage) },
+  ],
+};
+
+export const previewRoutes: Routes = [race('preview-race'), race('preview-loader'), race('preview-not-found'), org, home, account, cli, market];

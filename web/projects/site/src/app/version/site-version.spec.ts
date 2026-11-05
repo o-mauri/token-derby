@@ -14,6 +14,8 @@ describe('v1PathFor', () => {
     expect(v1PathFor('/org/acme/settings/racing')).toBe('/org/acme');
     expect(v1PathFor('/catalog/rare')).toBe('/catalog');
     expect(v1PathFor('/link-google')).toBe('/link');
+    expect(v1PathFor('/market')).toBe('/');
+    expect(v1PathFor('/market/acme/ABC/win')).toBe('/');
   });
 
   it('keeps shared pages, query included, and drops any hash', () => {
