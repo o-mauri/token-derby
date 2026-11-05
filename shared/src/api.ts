@@ -1,4 +1,4 @@
-import type { CollectedHat, HatId, HorseColors, HorseView, Race, RaceStatus, RaceSummary, RaceView, OrganisationSummary, OrgAccessSettings, StableHorse, RaceSchedule, League, DivisionConfig, ModifierId, ModifierSettings, SeasonStandings, RaceSettings } from './types.js';
+import type { CollectedHat, HatId, HorseColors, HorseView, MarketSnapshot, Race, RaceStatus, RaceSummary, RaceView, OrganisationSummary, OrgAccessSettings, StableHorse, RaceSchedule, League, DivisionConfig, ModifierId, ModifierSettings, SeasonStandings, RaceSettings } from './types.js';
 
 export type CreateRaceRequest = {
   name: string;
@@ -291,3 +291,22 @@ export type GetLeagueStandingsResponse = { standings: SeasonStandings | null };
 export type GetOrgRaceSettingsResponse = { settings: RaceSettings | null };
 export type SetOrgRaceSettingsRequest = { modifiers?: ModifierSettings };
 export type SetOrgRaceSettingsResponse = { settings: RaceSettings };
+
+export type MarketHorse = {
+  horse_id: string;
+  name: string;
+  colors: HorseColors;
+  joined: boolean;
+  division?: number;
+  scored_tokens: number;
+};
+
+// `open: false` before MARKET_OPEN_MIN has elapsed (with a countdown) and
+// again once the race has finished (no countdown — it's simply over).
+export type GetMarketsResponse =
+  | { open: false; opens_in_seconds?: number }
+  | { open: true; snapshot: MarketSnapshot; horses: MarketHorse[] };
+
+export type GetMarketHistoryResponse = {
+  history: MarketSnapshot[];
+};

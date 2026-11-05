@@ -1,5 +1,6 @@
 import type { RecentEvent } from './midrace.js';
 import type { StaminaConfig } from './scoring.js';
+import type { MarketPrice } from './markets.js';
 
 /**
  * Which vendor's model produced a token. Deliberately NOT the tool it came
@@ -84,6 +85,13 @@ export type Horse = {
   // Per-modifier state, e.g. { stamina: { level: 73 } }. Absent until the first
   // beat of a race running a modifier; read via a modifier's own accessor.
   modifier_states?: ModifierStates;
+  // First and last beat that produced anything; the horse's presence span.
+  first_scored_at?: string;
+  last_scored_at?: string;
+  prior_pace?: number;       // stamped at join, raw tokens/min over the scoring span
+  // League fixtures only: computed per-request from season standings (see
+  // HorseView). Absent for non-league races and outside that enrichment step.
+  division?: number;
 };
 
 export type RaceStatus = 'pending' | 'live' | 'finished';
@@ -122,6 +130,11 @@ export type Race = {
   stamina_config?: StaminaConfig;
   // Stamped with ended_at when the race is finalised, so org listings skip the horse lookup.
   result?: RaceResult;
+  // Mean ACTUAL ATTENDANCE (horse count, not the max_participants cap) of the
+  // org's last 10 finished races, stamped at creation so pricing never has to
+  // read race history. Absent for non-org races and for an org's first race;
+  // the market then falls back to the field's current size.
+  expected_field?: number;
 };
 
 export type HorseView = Horse & {
@@ -172,6 +185,23 @@ export type RaceView = Race & {
   horses: HorseView[];
   server_time: string;
   time_left_seconds: number;
+};
+
+// A runner priced on a snapshot who hasn't joined the race yet.
+export type NotJoinedRunner = {
+  horse_id: string;
+  name: string;
+  colors: HorseColors;
+  division?: number;
+};
+
+// A race's prices for every horse at one bucket, as stored in the snapshot.
+export type MarketSnapshot = {
+  race_id: string;
+  bucket: number;                 // floor(computed_at_ms / 60_000)
+  computed_at: string;
+  prices: MarketPrice[];
+  not_joined: NotJoinedRunner[];  // members-only; stripped for anonymous readers
 };
 
 export type Organisation = {
@@ -298,6 +328,7 @@ export type StableHorse = {
   hats?: CollectedHat[];
   equipped_hat?: number | null;   // number = equipped index into hats[]; null = explicitly unequipped; undefined = pre-feature stable horses
   last_rolled_level?: number;         // high-water mark for pending rolls
+  recent_paces?: number[];   // raw tokens/min over the scoring span, oldest first
 };
 
 // Per-org tuning for the scoring mechanics. Its own row rather than living on
