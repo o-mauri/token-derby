@@ -66,6 +66,27 @@ describe('registry', () => {
   });
 });
 
+describe('trigger and backfill table', () => {
+  const NOT_BACKFILLED = ['marathon', 'charge', 'wire-to-wire', 'snatched-it', 'the-hare'];
+  const LEAGUE_ROLLOVER = ['top-flight', 'division-champion', 'ultimate-champion', 'promoted', 'great-escape', 'yo-yo'];
+  const HAT_GAINED = ['hats-1', 'hats-5', 'hats-10', 'hats-25', 'hats-50', 'rare-find', 'epic-find', 'legendary-find'];
+
+  it('pins trigger and backfill for every id', () => {
+    for (const a of ACHIEVEMENTS) {
+      const trigger = LEAGUE_ROLLOVER.includes(a.id) ? 'league-rollover'
+        : HAT_GAINED.includes(a.id) ? 'hat-gained' : 'race-finish';
+      expect([a.id, a.trigger]).toEqual([a.id, trigger]);
+      expect([a.id, a.backfill]).toEqual([a.id, !NOT_BACKFILLED.includes(a.id)]);
+    }
+  });
+
+  it('every toast id triggers on race-finish', () => {
+    for (const id of Object.values(MIDRACE_ACHIEVEMENT_IDS)) {
+      expect(achievementById(id).trigger).toBe('race-finish');
+    }
+  });
+});
+
 describe('isAchievementRace', () => {
   const H = 3_600_000;
   const now = new Date('2026-01-02T00:00:00Z');
