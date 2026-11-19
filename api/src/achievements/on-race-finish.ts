@@ -60,9 +60,9 @@ export async function recordRaceAchievements(
   const finished_at = now.toISOString();
   const leagueBase = await loadLeagueBase(race);
 
-  for (const me of ranked) {
-    if (!me.user_id || !me.stable_horse_id) continue;
-    if (!opts.rebuild && !(await setHorseAchievementsApplied(race.race_id, me.horse_id))) continue;
+  async function recordHorse(me: FinishedHorse): Promise<void> {
+    if (!me.user_id || !me.stable_horse_id) return;
+    if (!opts.rebuild && !(await setHorseAchievementsApplied(race.race_id, me.horse_id))) return;
 
     const league = leagueBase
       ? { ...leagueBase, ...divisionOf(opts.league_divisions, me.stable_horse_id) }
@@ -84,5 +84,13 @@ export async function recordRaceAchievements(
       race_id: race.race_id,
       pay_xp: opts.pay_xp,
     });
+  }
+
+  for (const me of ranked) {
+    try {
+      await recordHorse(me);
+    } catch (e) {
+      console.error('recordRaceAchievements failed for horse', { race_id: race.race_id, horse_id: me.horse_id, error: e });
+    }
   }
 }
