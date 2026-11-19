@@ -24,9 +24,9 @@ export function previewAchievements(empty: boolean): GetAchievementsResponse {
       g('stampede', '2026-11-17T15:00:00Z', 12), g('overtake', '2026-11-16T15:00:00Z', 41), g('took-the-lead', '2026-11-10T15:00:00Z', 6),
       g('bridesmaid', '2026-11-11T15:00:00Z', 7), g('wooden-spoon', '2026-11-12T15:00:00Z', 3),
       g('league-debut', '2026-09-01T12:00:00Z'), g('promoted', '2026-10-01T00:00:00Z', 2),
-      g('ghost-horse', '2026-11-02T12:00:00Z', 2),
+      g('secret-1', '2026-11-02T12:00:00Z', 2),
     ],
-    secrets: [{ id: 'ghost-horse', name: 'Ghost Horse', description: 'Entered a race and scored nothing' }],
+    secrets: [{ id: 'secret-1', name: 'Fixture Secret', description: 'Preview only' }],
     progress: { races: 512, wins: 31, podiums: 61, tokens: 48_000_000, hats: 7 },
     hidden_secrets: 5,
   };

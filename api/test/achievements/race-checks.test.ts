@@ -125,42 +125,42 @@ describe('results', () => {
 });
 
 describe('secrets', () => {
-  it('ghost-horse: scored nothing', () => {
-    expect(run('ghost-horse', ctx([horse(1, 9), horse(2, 0)], 2))).toBe(1);
-    expect(run('ghost-horse', ctx([horse(1, 9), horse(2, 1)], 2))).toBe(0);
+  it('secret-1: scored nothing', () => {
+    expect(run('secret-1', ctx([horse(1, 9), horse(2, 0)], 2))).toBe(1);
+    expect(run('secret-1', ctx([horse(1, 9), horse(2, 1)], 2))).toBe(0);
   });
-  it('the-hare: led at half, finished last', () => {
-    expect(run('the-hare', ctx([horse(1, 9), horse(2, 1, { rank_at_half: 1 })], 2))).toBe(1);
-    expect(run('the-hare', ctx([horse(1, 9, { rank_at_half: 1 }), horse(2, 1)], 1))).toBe(0);
-    expect(run('the-hare', ctx([horse(1, 9), horse(2, 1, { rank_at_half: 2 })], 2))).toBe(0);
+  it('secret-2: led at half, finished last', () => {
+    expect(run('secret-2', ctx([horse(1, 9), horse(2, 1, { rank_at_half: 1 })], 2))).toBe(1);
+    expect(run('secret-2', ctx([horse(1, 9, { rank_at_half: 1 }), horse(2, 1)], 1))).toBe(0);
+    expect(run('secret-2', ctx([horse(1, 9), horse(2, 1, { rank_at_half: 2 })], 2))).toBe(0);
   });
-  it('asleep-at-the-gate: first score after 25%, podium', () => {
+  it('secret-3: first score after 25%, podium', () => {
     const q = startMs + 0.25 * (endMs - startMs);
     const at = (ms: number) => new Date(ms).toISOString();
-    expect(run('asleep-at-the-gate', ctx([horse(1, 9, { first_scored_at: at(q) }), horse(2, 1)], 1))).toBe(1);
-    expect(run('asleep-at-the-gate', ctx([horse(1, 9, { first_scored_at: at(q - 1000) }), horse(2, 1)], 1))).toBe(0);
-    expect(run('asleep-at-the-gate', ctx([...five.slice(0, 3), horse(4, 5, { first_scored_at: at(q) })], 4))).toBe(0);
+    expect(run('secret-3', ctx([horse(1, 9, { first_scored_at: at(q) }), horse(2, 1)], 1))).toBe(1);
+    expect(run('secret-3', ctx([horse(1, 9, { first_scored_at: at(q - 1000) }), horse(2, 1)], 1))).toBe(0);
+    expect(run('secret-3', ctx([...five.slice(0, 3), horse(4, 5, { first_scored_at: at(q) })], 4))).toBe(0);
   });
-  it('last-gasp: last within 1% of the horse ahead', () => {
-    expect(run('last-gasp', ctx([horse(1, 900), horse(2, 1000), horse(3, 991)].map((h, i) => ({ ...h, rank: i + 1 })), 3))).toBe(1);
-    expect(run('last-gasp', ctx([horse(1, 1000), horse(2, 980)], 2))).toBe(0);
-    expect(run('last-gasp', ctx([horse(1, 1000), horse(2, 995)], 1))).toBe(0);
+  it('secret-4: last within 1% of the horse ahead', () => {
+    expect(run('secret-4', ctx([horse(1, 900), horse(2, 1000), horse(3, 991)].map((h, i) => ({ ...h, rank: i + 1 })), 3))).toBe(1);
+    expect(run('secret-4', ctx([horse(1, 1000), horse(2, 980)], 2))).toBe(0);
+    expect(run('secret-4', ctx([horse(1, 1000), horse(2, 995)], 1))).toBe(0);
   });
-  it('exactly-average: middle of an odd field', () => {
-    expect(run('exactly-average', ctx(five, 3))).toBe(1);
-    expect(run('exactly-average', ctx(five, 2))).toBe(0);
-    expect(run('exactly-average', ctx(five.slice(0, 4), 2))).toBe(0);
+  it('secret-6: middle of an odd field', () => {
+    expect(run('secret-6', ctx(five, 3))).toBe(1);
+    expect(run('secret-6', ctx(five, 2))).toBe(0);
+    expect(run('secret-6', ctx(five.slice(0, 4), 2))).toBe(0);
   });
-  it('nemesis: third consecutive finish directly behind the same user', () => {
+  it('secret-5: third consecutive finish directly behind the same user', () => {
     const f = [horse(1, 9, { user_id: 'X' }), horse(2, 5, { user_id: 'me' })];
-    expect(run('nemesis', ctx(f, 2, { stats: stats({ nemesis_user_id: 'X', nemesis_run: 2 }) }))).toBe(1);
-    expect(run('nemesis', ctx(f, 2, { stats: stats({ nemesis_user_id: 'X', nemesis_run: 3 }) }))).toBe(0);
-    expect(run('nemesis', ctx(f, 2, { stats: stats({ nemesis_user_id: 'Y', nemesis_run: 2 }) }))).toBe(0);
+    expect(run('secret-5', ctx(f, 2, { stats: stats({ nemesis_user_id: 'X', nemesis_run: 2 }) }))).toBe(1);
+    expect(run('secret-5', ctx(f, 2, { stats: stats({ nemesis_user_id: 'X', nemesis_run: 3 }) }))).toBe(0);
+    expect(run('secret-5', ctx(f, 2, { stats: stats({ nemesis_user_id: 'Y', nemesis_run: 2 }) }))).toBe(0);
   });
   it('has text for every secret', () => {
     expect(Object.keys(SECRET_TEXT).sort()).toEqual(
-      ['asleep-at-the-gate', 'exactly-average', 'ghost-horse', 'last-gasp', 'nemesis', 'the-hare']);
-    expect(SECRET_TEXT['the-hare'].name).toBe('The Hare');
+      ['secret-1', 'secret-2', 'secret-3', 'secret-4', 'secret-5', 'secret-6']);
+    expect(SECRET_TEXT['secret-2'].name).toBe('The Hare');
   });
 });
 

@@ -46,9 +46,9 @@ describe('registry', () => {
     }
   });
 
-  it('ghost-horse is the only repeatable secret', () => {
+  it('secret-1 is the only repeatable secret', () => {
     const rep = ACHIEVEMENTS.filter(a => a.secret && a.repeatable).map(a => a.id);
-    expect(rep).toEqual(['ghost-horse']);
+    expect(rep).toEqual(['secret-1']);
   });
 
   it('every ACHIEVEMENT_NAMES entry maps to an in-race id', () => {
@@ -79,7 +79,7 @@ describe('registry', () => {
 });
 
 describe('trigger and backfill table', () => {
-  const NOT_BACKFILLED = ['marathon', 'charge', 'wire-to-wire', 'snatched-it', 'the-hare'];
+  const NOT_BACKFILLED = ['marathon', 'charge', 'wire-to-wire', 'snatched-it', 'secret-2'];
   const LEAGUE_ROLLOVER = ['top-flight', 'division-champion', 'ultimate-champion', 'promoted', 'great-escape', 'yo-yo'];
   const HAT_GAINED = ['hats-1', 'hats-5', 'hats-10', 'hats-25', 'hats-50', 'rare-find', 'epic-find', 'legendary-find'];
 

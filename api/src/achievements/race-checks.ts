@@ -82,20 +82,20 @@ const RESULTS = {
 } satisfies Partial<Record<RaceAchievementId, Check<RaceFinishCtx>>>;
 
 const SECRETS = {
-  'ghost-horse': c => flag(c.me.final_scored_tokens === 0),
-  'the-hare': c => flag(c.me.rank_at_half === 1 && last(c) && c.field.length > 1),
-  'asleep-at-the-gate': c => {
+  'secret-1': c => flag(c.me.final_scored_tokens === 0),
+  'secret-2': c => flag(c.me.rank_at_half === 1 && last(c) && c.field.length > 1),
+  'secret-3': c => {
     const at = c.me.first_scored_at;
     const cutoff = startMs(c) + 0.25 * (endMs(c) - startMs(c));
     return flag(at !== undefined && Date.parse(at) >= cutoff && c.me.rank <= 3);
   },
-  'last-gasp': c => {
+  'secret-4': c => {
     const ahead = byRank(c, c.me.rank - 1);
     if (!last(c) || !ahead || ahead.final_scored_tokens <= 0) return 0;
     return flag(ahead.final_scored_tokens - c.me.final_scored_tokens <= 0.01 * ahead.final_scored_tokens);
   },
-  nemesis: c => flag(nextStats(c).nemesis_run === 3),
-  'exactly-average': c => {
+  'secret-5': c => flag(nextStats(c).nemesis_run === 3),
+  'secret-6': c => {
     const n = c.field.length;
     return flag(n >= 3 && n % 2 === 1 && c.me.rank === (n + 1) / 2);
   },

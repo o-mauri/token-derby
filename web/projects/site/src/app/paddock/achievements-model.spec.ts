@@ -32,10 +32,10 @@ describe('achievementsModel', () => {
 
   it('kind lines by family or section', () => {
     const m = achievementsModel(res({
-      grants: [g('races-500', '2026-11-05T00:00:00Z'), g('hat-trick', '2026-11-04T00:00:00Z'), g('promoted', '2026-11-03T00:00:00Z'), g('ghost-horse', '2026-11-02T00:00:00Z')],
-      secrets: [{ id: 'ghost-horse', name: 'Ghost Horse', description: 'Entered a race and scored nothing' }],
+      grants: [g('races-500', '2026-11-05T00:00:00Z'), g('hat-trick', '2026-11-04T00:00:00Z'), g('promoted', '2026-11-03T00:00:00Z'), g('secret-1', '2026-11-02T00:00:00Z')],
+      secrets: [{ id: 'secret-1', name: 'Fixture Secret', description: 'Preview only' }],
     }));
-    expect(m.latest.map((l) => `${l.name}: ${l.kind}`)).toEqual(['Iron Horse: Races · legendary', 'Hat-Trick: Career', 'Promoted: League', 'Ghost Horse: Secret']);
+    expect(m.latest.map((l) => `${l.name}: ${l.kind}`)).toEqual(['Iron Horse: Races · legendary', 'Hat-Trick: Career', 'Promoted: League', 'Fixture Secret: Secret']);
   });
 
   it('xp and date labels', () => {
@@ -58,12 +58,12 @@ describe('achievementsModel', () => {
 
   it('locked secrets render as ???', () => {
     const m = achievementsModel(res({
-      grants: [g('ghost-horse', '2026-11-02T00:00:00Z', 2)],
-      secrets: [{ id: 'ghost-horse', name: 'Ghost Horse', description: 'Entered a race and scored nothing' }],
+      grants: [g('secret-1', '2026-11-02T00:00:00Z', 2)],
+      secrets: [{ id: 'secret-1', name: 'Fixture Secret', description: 'Preview only' }],
     }));
     const secret = m.sections.find((s) => s.id === 'secret')!.items;
     expect(secret).toHaveLength(6);
-    expect(secret[0]).toMatchObject({ name: 'Ghost Horse', description: 'Entered a race and scored nothing', xpLabel: '+5 XP each', scene: 'ghost-horse', locked: false });
+    expect(secret[0]).toMatchObject({ name: 'Fixture Secret', description: 'Preview only', xpLabel: '+5 XP each', scene: 'secret-1', locked: false });
     expect(secret[1]).toMatchObject({ name: '???', description: 'Keep racing to find it', xpLabel: '+? XP', scene: 'question', locked: true, note: null });
   });
 

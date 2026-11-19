@@ -15,7 +15,7 @@ export const SAMPLE_GRID: BadgeItem[] = [
   { ...base, id: 'stampede', scene: 'stampede', ring: 'repeat', repeatable: true, name: 'Stampede!', description: 'Gained 70,000+ tokens in a single minute', xpLabel: '+2 XP each', dateLabel: 'last 17 Nov 2026', count: 12 },
   { ...base, id: 'marathon', scene: 'marathon', ring: 'repeat', repeatable: true, name: 'Marathon', description: 'Raced 4 hours straight', xpLabel: '+15 XP each', locked: true, note: 'Not yet earned', count: 0 },
   { ...base, id: 'top-flight', scene: 'top-flight', ring: 'league', name: 'Top Flight', description: 'Reached division 1', xpLabel: '+100 XP', dateLabel: '11 Nov 2026' },
-  { ...base, id: 'the-hare', scene: 'question', ring: 'secret', name: '???', description: 'Keep racing to find it', xpLabel: '+? XP', locked: true, count: 0 },
+  { ...base, id: 'secret-2', scene: 'question', ring: 'secret', name: '???', description: 'Keep racing to find it', xpLabel: '+? XP', locked: true, count: 0 },
 ];
 
 export const SAMPLE_LATEST: LatestItem[] = [
@@ -23,5 +23,5 @@ export const SAMPLE_LATEST: LatestItem[] = [
   { id: 'races-500', scene: 'family-races', ring: 'tier', tier: 'legendary', name: 'Iron Horse', kind: 'Races · legendary', date: '16 Nov 2026', count: 1, repeatable: false },
   { id: 'podiums-50', scene: 'family-podiums', ring: 'tier', tier: 'gold', name: 'Podium Fixture', kind: 'Podiums · gold', date: '15 Nov 2026', count: 1, repeatable: false },
   { id: 'wooden-spoon', scene: 'wooden-spoon', ring: 'repeat', name: 'Wooden Spoon', kind: 'Race result', date: '12 Nov 2026', count: 3, repeatable: true },
-  { id: 'ghost-horse', scene: 'ghost-horse', ring: 'secret', name: 'Ghost Horse', kind: 'Secret', date: '2 Nov 2026', count: 2, repeatable: true },
+  { id: 'secret-1', scene: 'secret-1', ring: 'secret', name: 'Fixture Secret', kind: 'Secret', date: '2 Nov 2026', count: 2, repeatable: true },
 ];

@@ -63,12 +63,12 @@ const DEFS = [
   { id: 'great-escape', name: 'Great Escape', description: 'Was in the relegation zone before the final fixture and finished the season clear of it', scene: 'great-escape', ring: 'league', section: 'league', repeatable: true, secret: false, xp: 60, trigger: 'league-rollover', backfill: true },
   { id: 'yo-yo', name: 'Yo-Yo', description: 'Promoted one season, relegated the next', scene: 'yo-yo', ring: 'league', section: 'league', repeatable: true, secret: false, xp: 20, trigger: 'league-rollover', backfill: true },
   { id: 'swan-song', name: 'Swan Song', description: 'Won the final fixture of a season', scene: 'swan-song', ring: 'league', section: 'league', repeatable: true, secret: false, xp: 50, trigger: 'race-finish', backfill: true },
-  { id: 'ghost-horse', scene: 'ghost-horse', ring: 'secret', section: 'secret', repeatable: true, secret: true, xp: 5, trigger: 'race-finish', backfill: true },
-  { id: 'the-hare', scene: 'the-hare', ring: 'secret', section: 'secret', repeatable: false, secret: true, xp: 25, trigger: 'race-finish', backfill: false },
-  { id: 'asleep-at-the-gate', scene: 'asleep-at-the-gate', ring: 'secret', section: 'secret', repeatable: false, secret: true, xp: 50, trigger: 'race-finish', backfill: true },
-  { id: 'last-gasp', scene: 'last-gasp', ring: 'secret', section: 'secret', repeatable: false, secret: true, xp: 25, trigger: 'race-finish', backfill: true },
-  { id: 'nemesis', scene: 'nemesis', ring: 'secret', section: 'secret', repeatable: false, secret: true, xp: 75, trigger: 'race-finish', backfill: true },
-  { id: 'exactly-average', scene: 'exactly-average', ring: 'secret', section: 'secret', repeatable: false, secret: true, xp: 50, trigger: 'race-finish', backfill: true },
+  { id: 'secret-1', scene: 'secret-1', ring: 'secret', section: 'secret', repeatable: true, secret: true, xp: 5, trigger: 'race-finish', backfill: true },
+  { id: 'secret-2', scene: 'secret-2', ring: 'secret', section: 'secret', repeatable: false, secret: true, xp: 25, trigger: 'race-finish', backfill: false },
+  { id: 'secret-3', scene: 'secret-3', ring: 'secret', section: 'secret', repeatable: false, secret: true, xp: 50, trigger: 'race-finish', backfill: true },
+  { id: 'secret-4', scene: 'secret-4', ring: 'secret', section: 'secret', repeatable: false, secret: true, xp: 25, trigger: 'race-finish', backfill: true },
+  { id: 'secret-5', scene: 'secret-5', ring: 'secret', section: 'secret', repeatable: false, secret: true, xp: 75, trigger: 'race-finish', backfill: true },
+  { id: 'secret-6', scene: 'secret-6', ring: 'secret', section: 'secret', repeatable: false, secret: true, xp: 50, trigger: 'race-finish', backfill: true },
 ] as const satisfies readonly AchievementDefBase[];
 
 type Def = (typeof DEFS)[number];

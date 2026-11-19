@@ -1,12 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { randomUUID } from 'node:crypto';
-import type { StableHorse } from '@token-derby/shared';
+import { ACHIEVEMENTS, type SecretAchievementId, type StableHorse } from '@token-derby/shared';
 import { handler as getAchievements } from '../../src/handlers/get-achievements.js';
 import { createUserWithEmail } from '../../src/db/identities.js';
 import { putDevice } from '../../src/db/devices.js';
 import { putStableHorse } from '../../src/db/stable.js';
 import { grantAchievement, updateAchStats } from '../../src/db/achievements.js';
+import { SECRET_TEXT } from '../../src/achievements/secrets.js';
+
+const SECRET_IDS = ACHIEVEMENTS.filter(a => a.secret).map(a => a.id as SecretAchievementId);
 
 function evt(userId: string, token: string): APIGatewayProxyEventV2 {
   return {
@@ -57,18 +60,25 @@ describe('get-achievements handler', () => {
     const res: any = await getAchievements(evt(user_id, token));
     const body = JSON.parse(res.body);
     expect(body.secrets).toEqual([]);
-    expect(body.hidden_secrets).toBe(6);
-    expect(res.body).not.toContain('Ghost Horse');
-    expect(res.body).not.toContain('Entered a race and scored nothing');
+    expect(body.hidden_secrets).toBe(SECRET_IDS.length);
+    for (const { name, description } of Object.values(SECRET_TEXT)) {
+      expect(res.body).not.toContain(name);
+      expect(res.body).not.toContain(description);
+    }
   });
 
-  it('earned secret includes its text', async () => {
+  it('earned secret includes its text and only its text', async () => {
     const { user_id, token } = await makeUser();
-    await grantAchievement(user_id, 'ghost-horse', 1, new Date().toISOString());
+    const [mine, ...rest] = SECRET_IDS;
+    await grantAchievement(user_id, mine!, 1, new Date().toISOString());
     const res: any = await getAchievements(evt(user_id, token));
     const body = JSON.parse(res.body);
-    expect(body.secrets).toEqual([{ id: 'ghost-horse', name: 'Ghost Horse', description: 'Entered a race and scored nothing' }]);
-    expect(body.hidden_secrets).toBe(5);
-    expect(body.grants.map((g: any) => g.id)).toContain('ghost-horse');
+    expect(body.secrets).toEqual([{ id: mine, ...SECRET_TEXT[mine!] }]);
+    expect(body.hidden_secrets).toBe(SECRET_IDS.length - 1);
+    expect(body.grants.map((g: any) => g.id)).toContain(mine);
+    for (const id of rest) {
+      expect(res.body).not.toContain(SECRET_TEXT[id].name);
+      expect(res.body).not.toContain(SECRET_TEXT[id].description);
+    }
   });
 });
