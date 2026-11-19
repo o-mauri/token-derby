@@ -6,6 +6,7 @@ import { zeroPerFamily } from '@token-derby/shared';
 const state = {
   live_xp: 0, racer_streak_ms: 0, racer_awards: 0, pacesetter_streak_ms: 0, pacesetter_awards: 0,
   overtake_awards: 0, lead_take_awards: 0, was_in_last: false, comeback_awarded: false, recent_events: [],
+  marathon_streak_ms: 0, marathon_awards: 0, charge_awards: 0, stampede_awards: 0, pulled_away_awards: 0,
 } as any;
 
 async function beat(race_id: string, horse_id: string, seq: number, applied: number, at: string) {

@@ -19,6 +19,14 @@ function emptyState(): AchievementState {
     last_gap_in_1st: undefined,
     last_pulled_away_at: undefined,
     recent_events: [],
+    marathon_streak_ms: 0,
+    marathon_awards: 0,
+    charge_awards: 0,
+    stampede_awards: 0,
+    pulled_away_awards: 0,
+    led_since_warmup: undefined,
+    last_took_lead_at: undefined,
+    rank_at_half: undefined,
   };
 }
 
@@ -33,6 +41,8 @@ function input(overrides: Partial<EvaluateInput>): EvaluateInput {
     total_horses: 4,
     second_place_tokens: null,
     warm_up_active: false,
+    race_start_ms: 0,
+    race_end_ms: 2_000_000,
     ...overrides,
   };
 }
@@ -145,8 +155,8 @@ describe('evaluateAchievements — Overtake!', () => {
     const prev = emptyState();
     prev.last_rank = 5;
     const result = evaluateAchievements(input({ prev, new_rank: 1 }));
-    // Lead-take consumes the 2->1 step. Remaining 3 positions = +9 overtake.
-    expect(result.xp_delta).toBe(5 + 9);
+    // Lead-take consumes the 2->1 step. Remaining 3 positions = +9 overtake, plus Charge! (+8).
+    expect(result.xp_delta).toBe(5 + 9 + 8);
     expect(result.events_this_tick.find(e => e.name === 'Took the lead!')?.xp).toBe(5);
     expect(result.events_this_tick.find(e => e.name === 'Overtake!')?.xp).toBe(9);
   });
@@ -460,8 +470,9 @@ describe('evaluateAchievements — bookkeeping', () => {
       now_ms: 1_000_000,
       last_heartbeat_at_ms: 1_000_000 - 60_000,  // also pushes Racer! over (+1)
     }));
-    expect(result.xp_delta).toBe(5 + 6 + 1);
-    expect(result.next.live_xp).toBe(prev.live_xp + 5 + 6 + 1);
+    // 4->1 also fires Charge! (+8).
+    expect(result.xp_delta).toBe(5 + 6 + 1 + 8);
+    expect(result.next.live_xp).toBe(prev.live_xp + 5 + 6 + 1 + 8);
   });
 
   it('prunes recent_events entries older than 90 seconds', () => {
@@ -477,5 +488,97 @@ describe('evaluateAchievements — bookkeeping', () => {
     expect(result.next.recent_events).toEqual([
       { at: 1_000_000 - 80_000, name: 'Overtake!', xp: 3 },
     ]);
+  });
+});
+
+describe('evaluateAchievements — per-race tally', () => {
+  it('Stampede! and Pulled Away! increment their per-race counters', () => {
+    const prev = emptyState();
+    prev.last_gap_in_1st = 0;
+    const r = evaluateAchievements(input({
+      prev, scored_tokens: 120_000, prev_scored_tokens: 0, new_rank: 1, second_place_tokens: 10_000,
+    }));
+    const names = r.events_this_tick.map(e => e.name);
+    expect(names).toContain('Stampede!');
+    expect(names).toContain('Pulled Away!');
+    expect(r.next.stampede_awards).toBe(1);
+    expect(r.next.pulled_away_awards).toBe(1);
+  });
+
+  it('Marathon fires after 4h continuous and toasts', () => {
+    const prev = emptyState();
+    prev.marathon_streak_ms = 14_400_000 - 60_000;
+    const r = evaluateAchievements(input({ prev }));
+    const e = r.events_this_tick.find(x => x.name === 'Marathon');
+    expect(e).toEqual({ at: 1_000_000, name: 'Marathon', xp: 15 });
+    expect(r.next.marathon_awards).toBe(1);
+    expect(r.next.marathon_streak_ms).toBe(0);
+    expect(r.next.recent_events.some(x => x.name === 'Marathon')).toBe(true);
+  });
+
+  it('Marathon capped at 2', () => {
+    const prev = emptyState();
+    prev.marathon_streak_ms = 14_400_000 - 60_000;
+    prev.marathon_awards = 2;
+    const r = evaluateAchievements(input({ prev }));
+    expect(r.events_this_tick.some(x => x.name === 'Marathon')).toBe(false);
+    expect(r.next.marathon_awards).toBe(2);
+  });
+
+  it('Marathon streak resets on a gap over the dt cap', () => {
+    const prev = emptyState();
+    prev.marathon_streak_ms = 1_000_000;
+    const r = evaluateAchievements(input({ prev, last_heartbeat_at_ms: 1_000_000 - 120_000 }));
+    expect(r.next.marathon_streak_ms).toBe(0);
+  });
+
+  it('Charge! fires on a 3-place climb in one beat (plus Overtake! still counts)', () => {
+    const prev = emptyState();
+    prev.last_rank = 5;
+    const r = evaluateAchievements(input({ prev, new_rank: 2, total_horses: 6 }));
+    const names = r.events_this_tick.map(e => e.name);
+    expect(names).toContain('Charge!');
+    expect(names).toContain('Overtake!');
+    expect(r.events_this_tick.find(e => e.name === 'Charge!')!.xp).toBe(8);
+    expect(r.next.charge_awards).toBe(1);
+  });
+
+  it('Charge! does not fire on a 2-place climb', () => {
+    const prev = emptyState();
+    prev.last_rank = 4;
+    const r = evaluateAchievements(input({ prev, new_rank: 2, total_horses: 6 }));
+    expect(r.events_this_tick.some(e => e.name === 'Charge!')).toBe(false);
+  });
+
+  it('led_since_warmup stays true while leading from warm-up end and is false after losing the lead once', () => {
+    let r = evaluateAchievements(input({ new_rank: 1 }));
+    expect(r.next.led_since_warmup).toBe(true);
+    r = evaluateAchievements(input({ prev: r.next, new_rank: 1 }));
+    expect(r.next.led_since_warmup).toBe(true);
+    r = evaluateAchievements(input({ prev: r.next, new_rank: 2 }));
+    expect(r.next.led_since_warmup).toBe(false);
+    r = evaluateAchievements(input({ prev: r.next, new_rank: 1 }));
+    expect(r.next.led_since_warmup).toBe(false);
+  });
+
+  it('led_since_warmup is false when not leading at the first post-warm-up beat', () => {
+    const r = evaluateAchievements(input({ new_rank: 3 }));
+    expect(r.next.led_since_warmup).toBe(false);
+  });
+
+  it('rank_at_half is captured once at the midpoint', () => {
+    let r = evaluateAchievements(input({ now_ms: 500_000, new_rank: 2 }));
+    expect(r.next.rank_at_half).toBeUndefined();
+    r = evaluateAchievements(input({ prev: r.next, now_ms: 1_000_000, new_rank: 3 }));
+    expect(r.next.rank_at_half).toBe(3);
+    r = evaluateAchievements(input({ prev: r.next, now_ms: 1_100_000, new_rank: 1 }));
+    expect(r.next.rank_at_half).toBe(3);
+  });
+
+  it('last_took_lead_at records the Took the lead! time', () => {
+    const prev = emptyState();
+    prev.last_rank = 2;
+    const r = evaluateAchievements(input({ prev, new_rank: 1 }));
+    expect(r.next.last_took_lead_at).toBe(1_000_000);
   });
 });

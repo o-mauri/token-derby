@@ -174,6 +174,14 @@ export const handler: ApiHandler = async (event) => {
         last_gap_in_1st: horse.last_gap_in_1st,
         last_pulled_away_at: horse.last_pulled_away_at,
         recent_events: horse.recent_events,
+        marathon_streak_ms: horse.marathon_streak_ms,
+        marathon_awards: horse.marathon_awards,
+        charge_awards: horse.charge_awards,
+        stampede_awards: horse.stampede_awards,
+        pulled_away_awards: horse.pulled_away_awards,
+        led_since_warmup: horse.led_since_warmup,
+        last_took_lead_at: horse.last_took_lead_at,
+        rank_at_half: horse.rank_at_half,
       },
       now_ms: now.getTime(),
       last_heartbeat_at_ms: lastHeartbeatMs,
@@ -183,6 +191,8 @@ export const handler: ApiHandler = async (event) => {
       total_horses: ranked.length,
       second_place_tokens: second ? scoredOf(second) : null,
       warm_up_active: now.getTime() < warmUpEnd,
+      race_start_ms: startMs,
+      race_end_ms: endMs,
     });
 
     const didApply = await applyHeartbeatDelta({
@@ -240,6 +250,14 @@ export const handler: ApiHandler = async (event) => {
               last_gap_in_1st: evalResult.next.last_gap_in_1st,
               last_pulled_away_at: evalResult.next.last_pulled_away_at,
               recent_events: evalResult.next.recent_events,
+              marathon_streak_ms: evalResult.next.marathon_streak_ms,
+              marathon_awards: evalResult.next.marathon_awards,
+              charge_awards: evalResult.next.charge_awards,
+              stampede_awards: evalResult.next.stampede_awards,
+              pulled_away_awards: evalResult.next.pulled_away_awards,
+              led_since_warmup: evalResult.next.led_since_warmup,
+              last_took_lead_at: evalResult.next.last_took_lead_at,
+              rank_at_half: evalResult.next.rank_at_half,
             }
           : h,
       );

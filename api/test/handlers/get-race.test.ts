@@ -134,6 +134,8 @@ describe('getRace handler', () => {
       last_stampede_at: undefined, was_in_last: false, comeback_awarded: false,
       last_gap_in_1st: undefined, last_pulled_away_at: undefined,
       recent_events: [],
+      marathon_streak_ms: 0, marathon_awards: 0, charge_awards: 0, stampede_awards: 0, pulled_away_awards: 0,
+      led_since_warmup: undefined, last_took_lead_at: undefined, rank_at_half: undefined,
     });
 
     const res: any = await getRaceHandler(evt(null, `/races/${join_code}`, 'GET /races/{join_code}', { join_code }));

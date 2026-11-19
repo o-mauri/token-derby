@@ -10,8 +10,8 @@ const DEFS = [
   { id: 'took-the-lead', name: 'Took the lead!', description: 'Charged into first place', scene: 'took-the-lead', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 0, trigger: 'race-finish', backfill: true },
   { id: 'comeback', name: 'Comeback!', description: 'Climbed from last place to the top half', scene: 'comeback', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 0, trigger: 'race-finish', backfill: true },
   { id: 'pulled-away', name: 'Pulled Away!', description: 'Grew the lead by 50,000+ tokens in a minute', scene: 'pulled-away', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 0, trigger: 'race-finish', backfill: true },
-  { id: 'marathon', name: 'Marathon', description: 'Raced 4 hours straight', scene: 'marathon', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 15, trigger: 'race-finish', backfill: false },
-  { id: 'charge', name: 'Charge!', description: 'Climbed 3+ places in one beat', scene: 'charge', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 8, trigger: 'race-finish', backfill: false },
+  { id: 'marathon', name: 'Marathon', description: 'Raced 4 hours straight', scene: 'marathon', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 0, trigger: 'race-finish', backfill: false },
+  { id: 'charge', name: 'Charge!', description: 'Climbed 3+ places in one beat', scene: 'charge', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 0, trigger: 'race-finish', backfill: false },
   { id: 'photo-finish', name: 'Photo Finish', description: 'Won by under 1% of 2nd place\'s distance', scene: 'photo-finish', ring: 'repeat', section: 'results', repeatable: true, secret: false, xp: 25, trigger: 'race-finish', backfill: true },
   { id: 'wire-to-wire', name: 'Wire to Wire', description: 'Led from the end of warm-up to the finish', scene: 'wire-to-wire', ring: 'repeat', section: 'results', repeatable: true, secret: false, xp: 40, trigger: 'race-finish', backfill: false },
   { id: 'last-to-first', name: 'Last to First', description: 'Was last at some point, then won', scene: 'last-to-first', ring: 'repeat', section: 'results', repeatable: true, secret: false, xp: 40, trigger: 'race-finish', backfill: true },
@@ -95,4 +95,6 @@ export const MIDRACE_ACHIEVEMENT_IDS: Record<AchievementName, AchievementId> = {
   'Took the lead!': 'took-the-lead',
   'Comeback!': 'comeback',
   'Pulled Away!': 'pulled-away',
+  Marathon: 'marathon',
+  'Charge!': 'charge',
 };
