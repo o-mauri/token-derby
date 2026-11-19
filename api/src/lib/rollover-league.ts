@@ -10,6 +10,8 @@ import { finaliseRace } from './finalise-race.js';
 import { sendOrgWebhook } from './webhook.js';
 import { sendOrgSlack } from './slack/send.js';
 import { awardHorseXp } from '../db/stable.js';
+import { achievementsLive } from '../achievements/flag.js';
+import { loadRolloverCtx, recordLeagueAchievements } from '../achievements/league-checks.js';
 import { randomUUID } from 'node:crypto';
 
 // Roll a league's current season over if its final fixture has ended. Idempotent
@@ -142,6 +144,15 @@ export async function rolloverDueLeague(league: League, now: Date): Promise<bool
     division_names: league.divisions.map((d) => d.name),
     finished_at: now.toISOString(),
   });
+
+  if (achievementsLive()) {
+    try {
+      const ctx = await loadRolloverCtx(league, season);
+      if (ctx) await recordLeagueAchievements(ctx, { pay_xp: true });
+    } catch (err) {
+      console.error('[rollover] league achievements failed', { org_id, season, error: err });
+    }
+  }
 
   // 5. Commit: bump season + apply/clear pending (conditional on still being `season`).
   const applied: PendingStructural | null = pending;

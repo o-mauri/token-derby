@@ -1,4 +1,4 @@
-import { PutCommand, GetCommand } from '@aws-sdk/lib-dynamodb';
+import { PutCommand, GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, TABLE } from './client.js';
 import { orgLeagueSeasonResultKey } from './keys.js';
 import type { LeagueSeasonResult } from '@token-derby/shared';
@@ -20,4 +20,21 @@ export async function getSeasonResult(org_id: string, season: number): Promise<L
   if (!Item) return null;
   const { pk: _pk, sk: _sk, ...rest } = Item;
   return rest as LeagueSeasonResult;
+}
+
+// Set-once marker: true only for the first caller, so repeatable season grants never double up.
+export async function tryMarkAchievementsRecorded(org_id: string, season: number): Promise<boolean> {
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: TABLE,
+      Key: orgLeagueSeasonResultKey(org_id, season),
+      UpdateExpression: 'SET achievements_recorded = :t',
+      ConditionExpression: 'attribute_exists(pk) AND attribute_not_exists(achievements_recorded)',
+      ExpressionAttributeValues: { ':t': true },
+    }));
+    return true;
+  } catch (e: any) {
+    if (e?.name === 'ConditionalCheckFailedException') return false;
+    throw e;
+  }
 }
