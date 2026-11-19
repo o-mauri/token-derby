@@ -70,7 +70,14 @@
     </td-panel>
 
     <td-panel class="trophies" spine="TROPHIES" disabled compact><p class="soon">Coming soon</p></td-panel>
-    <td-panel class="achievements" spine="ACHIEVEMENTS" disabled compact><p class="soon">Coming soon</p></td-panel>
+    <td-panel class="achievements" spine="ACHIEVEMENTS" compact [link]="['/paddock/achievements']">
+      @if (ready(); as r) {
+        <div class="ach">
+          <p class="summary"><span class="count"><b>{{ r.achievements.unlocked }}</b> / {{ r.achievements.total }}</span> <span class="all">View all →</span></p>
+          <td-achievements-latest class="latest" [items]="r.achievements.latest" />
+        </div>
+      }
+    </td-panel>
   </main>
 } @else {
   <main class="signin">

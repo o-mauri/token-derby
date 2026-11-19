@@ -2,18 +2,19 @@ import { SiteVersionSwitch } from '../version/version-switch';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import type { GetJockeyResponse, StableHorse } from '@token-derby/shared';
-import { Button, Crumbs, GoogleButton, Horse, Loader, Panel, ThemePicker, compactTokens } from '@token-derby/ui';
+import { AchievementsLatest, Button, Crumbs, GoogleButton, Horse, Loader, Panel, ThemePicker, compactTokens } from '@token-derby/ui';
 import { Session } from '../session/session';
 import { PaddockApi } from './paddock-api';
+import { achievementsModel, type AchievementsModel } from './achievements-model';
 import { avgFinish, hatCollection, sortStable, totals, wornHat } from './paddock-model';
 
-type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; jockey: GetJockeyResponse; horses: StableHorse[] };
+type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; jockey: GetJockeyResponse; horses: StableHorse[]; achievements: AchievementsModel };
 
-/** Your paddock: your career totals and your stable, with Trophies and Achievements to come. */
+/** Your paddock: your career totals, your stable and your latest achievements, with Trophies to come. */
 @Component({
   selector: 'site-paddock-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SiteVersionSwitch, RouterLink, Button, Crumbs, GoogleButton, Horse, Loader, Panel, ThemePicker],
+  imports: [SiteVersionSwitch, RouterLink, AchievementsLatest, Button, Crumbs, GoogleButton, Horse, Loader, Panel, ThemePicker],
   host: { 'data-page': 'paddock' },
   templateUrl: './paddock.page.html',
   styleUrl: './paddock.page.scss',
@@ -52,8 +53,10 @@ export class PaddockPage {
   protected reload(): void {
     const gen = ++this.generation;
     this.load.set({ status: 'loading' });
-    Promise.all([this.api.jockey(), this.api.stable()]).then(
-      ([jockey, stable]) => { if (gen === this.generation) this.load.set({ status: 'ready', jockey, horses: stable.horses }); },
+    Promise.all([this.api.jockey(), this.api.stable(), this.api.achievements()]).then(
+      ([jockey, stable, achievements]) => {
+        if (gen === this.generation) this.load.set({ status: 'ready', jockey, horses: stable.horses, achievements: achievementsModel(achievements) });
+      },
       () => { if (gen === this.generation) this.load.set({ status: 'error' }); },
     );
   }

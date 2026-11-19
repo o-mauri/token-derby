@@ -103,3 +103,6 @@ export * from './lib/market/market-status/market-status';
 export * from './lib/achievement-badge/achievement-badge';
 export * from './lib/achievement-badge/scenes';
 export * from './lib/achievement-badge/ring';
+export * from './lib/achievements/models';
+export * from './lib/achievements/latest-list';
+export * from './lib/achievements/achievement-grid';

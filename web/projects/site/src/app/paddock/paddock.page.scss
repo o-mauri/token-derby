@@ -21,6 +21,11 @@
 .stable { grid-area: stable; }
 .trophies { grid-area: trophies; }
 .achievements { grid-area: achievements; }
+.ach { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--td-space-3); }
+.summary { margin: 0; display: flex; justify-content: space-between; align-items: baseline; font-size: var(--td-text-lg); color: var(--td-text-muted); }
+.summary b { color: var(--td-highlight); font-weight: normal; font-size: var(--td-text-xl); }
+.summary .all { color: var(--td-highlight); }
+.latest { min-height: 0; overflow: hidden; }
 
 .centre { height: 100%; min-height: 6rem; display: grid; place-items: center; align-content: center; gap: var(--td-space-4); }
 .failed p, .empty, .soon { margin: 0; color: var(--td-text-muted); text-align: center; }
@@ -58,6 +63,7 @@
   .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
   .stats { grid-column: 1 / -1; }
   .scroll { height: auto; overflow-y: visible; }
+  .latest { overflow: visible; }
   .top { flex-wrap: wrap; }
   .actions { gap: var(--td-space-3); }
 }
