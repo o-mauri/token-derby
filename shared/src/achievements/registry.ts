@@ -1,17 +1,18 @@
 import type { AchievementDef, AchievementDefBase } from './types.js';
 import type { AchievementName } from '../midrace.js';
+import { MIDRACE_XP } from '../midrace.js';
 
 // Display-only definitions. Secrets carry no name or description.
 const DEFS = [
-  { id: 'racer', name: 'Racer!', description: 'Raced continuously for an hour', scene: 'racer', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 0, trigger: 'race-finish', backfill: true },
-  { id: 'overtake', name: 'Overtake!', description: 'Overtook another horse', scene: 'overtake', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 0, trigger: 'race-finish', backfill: true },
-  { id: 'pacesetter', name: 'Pacesetter!', description: 'Led the race for an hour straight', scene: 'pacesetter', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 0, trigger: 'race-finish', backfill: true },
-  { id: 'stampede', name: 'Stampede!', description: 'Gained 70,000+ tokens in a single minute', scene: 'stampede', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 0, trigger: 'race-finish', backfill: true },
-  { id: 'took-the-lead', name: 'Took the lead!', description: 'Charged into first place', scene: 'took-the-lead', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 0, trigger: 'race-finish', backfill: true },
-  { id: 'comeback', name: 'Comeback!', description: 'Climbed from last place to the top half', scene: 'comeback', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 0, trigger: 'race-finish', backfill: true },
-  { id: 'pulled-away', name: 'Pulled Away!', description: 'Grew the lead by 50,000+ tokens in a minute', scene: 'pulled-away', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 0, trigger: 'race-finish', backfill: true },
-  { id: 'marathon', name: 'Marathon', description: 'Raced 4 hours straight', scene: 'marathon', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 0, trigger: 'race-finish', backfill: false },
-  { id: 'charge', name: 'Charge!', description: 'Climbed 3+ places in one beat', scene: 'charge', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: 0, trigger: 'race-finish', backfill: false },
+  { id: 'racer', name: 'Racer!', description: 'Raced continuously for an hour', scene: 'racer', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: MIDRACE_XP.racer, paid_in_race: true, trigger: 'race-finish', backfill: true },
+  { id: 'overtake', name: 'Overtake!', description: 'Overtook another horse', scene: 'overtake', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: MIDRACE_XP.overtake, paid_in_race: true, trigger: 'race-finish', backfill: true },
+  { id: 'pacesetter', name: 'Pacesetter!', description: 'Led the race for an hour straight', scene: 'pacesetter', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: MIDRACE_XP.pacesetter, paid_in_race: true, trigger: 'race-finish', backfill: true },
+  { id: 'stampede', name: 'Stampede!', description: 'Gained 70,000+ tokens in a single minute', scene: 'stampede', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: MIDRACE_XP.stampede, paid_in_race: true, trigger: 'race-finish', backfill: true },
+  { id: 'took-the-lead', name: 'Took the lead!', description: 'Charged into first place', scene: 'took-the-lead', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: MIDRACE_XP.took_lead, paid_in_race: true, trigger: 'race-finish', backfill: true },
+  { id: 'comeback', name: 'Comeback!', description: 'Climbed from last place to the top half', scene: 'comeback', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: MIDRACE_XP.comeback, paid_in_race: true, trigger: 'race-finish', backfill: true },
+  { id: 'pulled-away', name: 'Pulled Away!', description: 'Grew the lead by 50,000+ tokens in a minute', scene: 'pulled-away', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: MIDRACE_XP.pulled_away, paid_in_race: true, trigger: 'race-finish', backfill: true },
+  { id: 'marathon', name: 'Marathon', description: 'Raced 4 hours straight', scene: 'marathon', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: MIDRACE_XP.marathon, paid_in_race: true, trigger: 'race-finish', backfill: false },
+  { id: 'charge', name: 'Charge!', description: 'Climbed 3+ places in one beat', scene: 'charge', ring: 'repeat', section: 'in-race', repeatable: true, secret: false, xp: MIDRACE_XP.charge, paid_in_race: true, trigger: 'race-finish', backfill: false },
   { id: 'photo-finish', name: 'Photo Finish', description: 'Won by under 1% of 2nd place\'s distance', scene: 'photo-finish', ring: 'repeat', section: 'results', repeatable: true, secret: false, xp: 25, trigger: 'race-finish', backfill: true },
   { id: 'wire-to-wire', name: 'Wire to Wire', description: 'Led from the end of warm-up to the finish', scene: 'wire-to-wire', ring: 'repeat', section: 'results', repeatable: true, secret: false, xp: 40, trigger: 'race-finish', backfill: false },
   { id: 'last-to-first', name: 'Last to First', description: 'Was last at some point, then won', scene: 'last-to-first', ring: 'repeat', section: 'results', repeatable: true, secret: false, xp: 40, trigger: 'race-finish', backfill: true },

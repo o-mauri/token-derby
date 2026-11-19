@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   ACHIEVEMENTS, ACHIEVEMENT_NAMES, MIDRACE_ACHIEVEMENT_IDS, achievementById,
-  isAchievementRace, raceLiveDurationMs,
+  isAchievementRace, raceLiveDurationMs, MIDRACE_XP,
 } from '../src/index.js';
 import type { AchievementFamily, Race } from '../src/index.js';
 
@@ -59,10 +59,22 @@ describe('registry', () => {
     }
   });
 
-  it('existing in-race defs pay no registry XP', () => {
-    for (const name of ACHIEVEMENT_NAMES) {
-      expect(achievementById(MIDRACE_ACHIEVEMENT_IDS[name]).xp).toBe(0);
+  it('in-race defs are paid in race at their MIDRACE_XP value, and no other def is', () => {
+    const xpFor: Record<string, number> = {
+      racer: MIDRACE_XP.racer, overtake: MIDRACE_XP.overtake, pacesetter: MIDRACE_XP.pacesetter,
+      stampede: MIDRACE_XP.stampede, 'took-the-lead': MIDRACE_XP.took_lead, comeback: MIDRACE_XP.comeback,
+      'pulled-away': MIDRACE_XP.pulled_away, marathon: MIDRACE_XP.marathon, charge: MIDRACE_XP.charge,
+    };
+    const inRace = ACHIEVEMENTS.filter(a => a.section === 'in-race');
+    expect(inRace.map(a => a.id).sort()).toEqual(Object.keys(xpFor).sort());
+    for (const a of inRace) {
+      expect(a.paid_in_race).toBe(true);
+      expect(a.xp).toBe(xpFor[a.id]);
     }
+    for (const name of ACHIEVEMENT_NAMES) {
+      expect(achievementById(MIDRACE_ACHIEVEMENT_IDS[name]).paid_in_race).toBe(true);
+    }
+    expect(ACHIEVEMENTS.filter(a => a.paid_in_race).length).toBe(inRace.length);
   });
 });
 

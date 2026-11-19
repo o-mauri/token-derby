@@ -22,6 +22,8 @@ export type AchievementDefBase = {
   xp: number;
   trigger: AchievementTrigger;
   backfill: boolean;
+  // Paid live through live_xp during the race, so the registry grant pays no XP again.
+  paid_in_race?: boolean;
 };
 
 export type AchievementDef = Omit<AchievementDefBase, 'id'> & { id: AchievementId };
