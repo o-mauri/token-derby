@@ -57,6 +57,34 @@ npx cdk bootstrap aws://<account>/us-east-1
 npx cdk deploy
 ```
 
+## Achievements
+
+One registry entry per achievement lives in `shared/src/achievements/registry.ts`.
+Checks run in `api/src/achievements/`: `race-checks.ts` on race finish,
+`league-checks.ts` on league rollover, `hat-checks.ts` for hats. Badge art is in
+`web/projects/ui/src/lib/achievement-badge/scenes.ts`. The signed-in jockey reads
+theirs from `GET /api/jockey/me/achievements`.
+
+To add one: add the registry entry, add its check (the `Record` types make a
+missing check fail `tsc`), and add a scene.
+
+A race counts for achievements only if it is an org race with 3+ distinct
+jockeys that ran long enough to earn full XP.
+
+### Rollout
+
+`ACHIEVEMENTS_LIVE` (Lambda env in `infra/lib/token-derby-stack.ts`, `'0'` by
+default) gates all live recording.
+
+1. Deploy with the flag off.
+2. Dry run the backfill: `AWS_PROFILE=personal AWS_REGION=eu-west-2 npx tsx api/scripts/backfill-achievements.ts`
+3. Apply it: the same command with `--apply`.
+4. Set `ACHIEVEMENTS_LIVE=1` and deploy.
+
+The backfill deletes and rebuilds every achievement and pays no XP. Run it
+BEFORE the flag is switched on: running it later wipes achievements that history
+can't rebuild (Marathon, Charge!, Wire to Wire, Snatched It, The Hare).
+
 ## Releases
 
 `make deploy` releases the site, `make publish-cli` releases the CLI. Both bump
@@ -150,6 +178,7 @@ GET    /races/{join_code}                                  -> race view (polled 
 POST   /races/{join_code}/join                             -> register a horse
 POST   /races/{join_code}/horses/{horse_id}/heartbeat      -> update current_tokens
 DELETE /races/admin/{admin_code}                           -> end the race
+GET    /api/jockey/me/achievements                         -> the signed-in jockey's achievements
 ```
 
 Request/response shapes and error envelopes are defined in `shared/src/api.ts` and `shared/src/errors.ts`.
