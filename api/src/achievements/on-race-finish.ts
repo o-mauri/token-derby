@@ -1,4 +1,4 @@
-import { isAchievementRace, type Race } from '@token-derby/shared';
+import { isAchievementRace, type AchievementId, type Race } from '@token-derby/shared';
 import { updateAchStats, type AchStats } from '../db/achievements.js';
 import { setHorseAchievementsApplied } from '../db/horses.js';
 import { getLeague } from '../db/leagues.js';
@@ -15,6 +15,8 @@ export type RecordOpts = {
   league_divisions?: LeagueRaceResult['divisions'];
   // Called for each horse that failed after logging; live callers leave it unset.
   onError?: (user_id: string | undefined, error: unknown) => void;
+  // Limits which ids are granted; stats are always updated. Defaults to all.
+  grantFilter?: (id: AchievementId) => boolean;
 };
 
 type LeagueBase = Pick<LeagueCtx, 'final_round' | 'reigning_ultimate_user_ids'>;
@@ -75,8 +77,11 @@ export async function recordRaceAchievements(
       return nextStats({ race, field: ranked, me, stats, finished_at, league });
     });
     const ctx: RaceFinishCtx = { race, field: ranked, me, stats: snapshot, finished_at, league };
+    const keep = opts.grantFilter ?? (() => true);
     const grants = Object.fromEntries(
-      Object.entries(RACE_CHECKS).map(([id, check]) => [id, check(ctx)]),
+      Object.entries(RACE_CHECKS)
+        .filter(([id]) => keep(id as AchievementId))
+        .map(([id, check]) => [id, check(ctx)]),
     );
     await applyGrants({
       user_id: me.user_id,

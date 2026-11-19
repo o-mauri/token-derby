@@ -93,21 +93,24 @@ until the flag-on deploy has finished. Anything finalised between the backfill
 and the flag going on is recorded by neither: the backfill has already scanned,
 and the live path is still off.
 
-The backfill deletes and rebuilds every achievement and pays no XP. It exits
-non-zero and lists each failed race, season or hat rebuild with its user; re-run
-it (before the flag is on) to repair them.
+The backfill fills in only the five career families (races, wins, podiums,
+tokens from race history; hats from the current stable). Everything else, in-race,
+race results, other career one-offs, league and secrets, starts at launch. It
+deletes every achievement first, replays valid races in finish order so the
+stats behind the families and the live progress bars are rebuilt, and pays no
+XP. It exits non-zero and lists each failed race or hat rebuild with its user;
+re-run it (before the flag is on) to repair them.
 
-Don't re-run it once the flag is on. It deletes everything first and replays only
-what its scan saw, so live recording during the run collides with it: grants from
-a race or season finalised mid-run can be wiped or counted against half-rebuilt
-stats, and a one-off it has deleted but not yet rebuilt (a career step from the
-reset stats, or a hat find) can be granted again live, paying its XP twice. Hat grants are also re-dated to the run time. (Races
-replay from stored rows, so this isn't about lost history: the in-race tallies
-Marathon, Charge!, Wire to Wire, Snatched It and `secret-2` read are on the race
-rows, and only races from before those were recorded can't earn them.)
+Don't re-run it once the flag is on. It deletes everything first, including all
+the non-family achievements earned live since launch, which it never rebuilds. It
+also replays only what its scan saw, so live recording during the run collides
+with it: grants from a race finalised mid-run can be wiped or counted against
+half-rebuilt stats, and a family step it has deleted but not yet rebuilt can be
+granted again live, paying its XP twice. Hat grants are also re-dated to the run
+time.
 
 `org_ids` in `backfillAchievements` is for tests only: it wipes all achievements
-of every user found in those orgs, but replays only those orgs' races and leagues,
+of every user found in those orgs, but replays only those orgs' races,
 so their achievements from anywhere else are lost.
 
 ## Releases

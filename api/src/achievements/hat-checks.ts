@@ -27,12 +27,15 @@ export function hatGrants(
 
 // Loads the stable and held grants, then records any newly earned hat achievements.
 export async function recordHatAchievements(
-  user_id: string, receiving_stable_horse_id: string | null, opts: { pay_xp: boolean },
+  user_id: string, receiving_stable_horse_id: string | null,
+  opts: { pay_xp: boolean; grantFilter?: (id: AchievementId) => boolean },
 ): Promise<void> {
   const [stable, grants] = await Promise.all([listStableHorses(user_id), listAchievementGrants(user_id)]);
   const held = new Set(grants.map((g) => g.id as AchievementId));
+  const keep = opts.grantFilter ?? (() => true);
+  const earned = Object.entries(hatGrants(stable, held)).filter(([id]) => keep(id as AchievementId));
   await applyGrants({
-    user_id, stable_horse_id: receiving_stable_horse_id, grants: hatGrants(stable, held),
+    user_id, stable_horse_id: receiving_stable_horse_id, grants: Object.fromEntries(earned),
     at: new Date().toISOString(), pay_xp: opts.pay_xp,
   });
 }

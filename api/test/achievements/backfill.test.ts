@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { DeleteCommand } from '@aws-sdk/lib-dynamodb';
+import { DeleteCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import type { Horse, Race } from '@token-derby/shared';
 import { putRace } from '../../src/db/races.js';
 import { putHorse } from '../../src/db/horses.js';
@@ -12,7 +12,9 @@ import { backfillAchievements } from '../../scripts/backfill-achievements.js';
 import { putHorseForTest } from '../helpers/horse-seed.js';
 import { putLeague } from '../../src/db/leagues.js';
 import { ensureStanding, listSeasonStandings } from '../../src/db/league-standings.js';
-import type { League } from '@token-derby/shared';
+import { achievementById, HATS, type League } from '@token-derby/shared';
+
+const hatOf = (rarity: string) => HATS.find((h) => h.rarity === rarity)!.id;
 
 // applyGrants throws for the user named here, so a failure can be forced.
 const failFor = vi.hoisted(() => ({ user_id: '' }));
@@ -115,10 +117,38 @@ describe('backfillAchievements', () => {
 
     await backfillAchievements({ apply: true, org_ids: [org] });
     expect((await getAchStats(a.user_id)).win_streak).toBe(3);
-    expect((await listAchievementGrants(a.user_id)).map((g) => g.id)).toContain('hat-trick');
+    expect((await listAchievementGrants(a.user_id)).map((g) => g.id)).not.toContain('hat-trick');
   });
 
-  it('league fixtures rebuild per-division rank without touching standings', async () => {
+  it('grants only the five career families, with full stats', async () => {
+    const org = `org-${randomUUID()}`;
+    const [a, b, c, d, e] = (await jockeys(5)) as [Jockey, Jockey, Jockey, Jockey, Jockey];
+    // a wins three in a row, b is 2nd each time, e is last of five.
+    for (let i = 0; i < 3; i++) await seedFinished(org, at(i * 24), [a, b, c, d, e]);
+    await ddb.send(new PutCommand({
+      TableName: TABLE,
+      Item: { ...stableHorseKey(a.user_id, a.stable_horse_id), user_id: a.user_id, stable_horse_id: a.stable_horse_id,
+        name: 'A', xp: 0, hats: [{ id: hatOf('rare'), variant: 0, obtained_at: at(0) }] },
+    }));
+
+    const res = await backfillAchievements({ apply: true, org_ids: [org] });
+    expect(res.failures).toEqual([]);
+    const ids = (await listAchievementGrants(a.user_id)).map((g) => g.id);
+    expect(ids).toEqual(expect.arrayContaining(['races-1', 'wins-1', 'podiums-1', 'hats-1']));
+    for (const id of ['hat-trick', 'early-bird', 'weekend-warrior', 'rare-find']) expect(ids).not.toContain(id);
+    const bIds = (await listAchievementGrants(b.user_id)).map((g) => g.id);
+    expect(bIds).not.toContain('bridesmaid');
+    expect(bIds).not.toContain('secret-5');
+    expect((await listAchievementGrants(e.user_id)).map((g) => g.id)).not.toContain('wooden-spoon');
+    for (const j of [a, b, c, d, e]) {
+      for (const g of await listAchievementGrants(j.user_id)) expect(achievementById(g.id).family, g.id).toBeDefined();
+    }
+    expect(await getAchStats(a.user_id)).toMatchObject({ races: 3, wins: 3, podiums: 3, tokens: 15000, win_streak: 3, podium_streak: 3 });
+    expect(await getAchStats(b.user_id)).toMatchObject({ races: 3, wins: 0, podiums: 3, nemesis_user_id: a.user_id, nemesis_run: 3 });
+    expect((await getStableHorse(a.user_id, a.stable_horse_id))?.xp).toBe(0);
+  });
+
+  it('league fixtures count in stats but grant no league achievements', async () => {
     const org = `org-${randomUUID()}`;
     const [a, b, c] = (await jockeys(3)) as [Jockey, Jockey, Jockey];
     const league: League = {
@@ -138,8 +168,9 @@ describe('backfillAchievements', () => {
 
     await backfillAchievements({ apply: true, org_ids: [org] });
     const ids = (await listAchievementGrants(a.user_id)).map((g) => g.id);
-    expect(ids).toContain('league-debut');
-    expect(ids).toContain('swan-song');
+    expect(ids).toContain('races-1');
+    for (const id of ['league-debut', 'swan-song', 'top-flight', 'division-champion']) expect(ids).not.toContain(id);
+    expect((await getAchStats(a.user_id)).league_fixtures).toBe(1);
     expect((await listSeasonStandings(org, 1)).every((s) => s.points === 0)).toBe(true);
   });
 
