@@ -26,7 +26,8 @@ export type BackfillResult = { users: number; grants: number; failures: Backfill
 
 export type BackfillOpts = {
   apply: boolean;
-  // Limits races and leagues to these orgs, and skips the global user sweep.
+  // Tests only: limits races and leagues to these orgs and skips the global user sweep,
+  // but still wipes every found user's achievements from all orgs.
   org_ids?: string[];
 };
 
