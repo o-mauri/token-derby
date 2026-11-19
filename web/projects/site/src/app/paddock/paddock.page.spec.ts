@@ -149,6 +149,20 @@ describe('Paddock page', () => {
     expect(rows[0]!.querySelector('.count')!.textContent!.trim()).toBe('×12');
   });
 
+  it('a failed achievements load leaves the rest of the page and says so in the panel', async () => {
+    const p = await open();
+    p.http.expectOne('/api/jockey/me').flush(JOCKEY);
+    p.http.expectOne('/api/jockey/me/horses').flush({ horses: HORSES });
+    p.http.expectOne('/api/jockey/me/achievements').flush({ code: 'INTERNAL', message: 'x' }, { status: 500, statusText: 'Err' });
+    await p.settle();
+    expect(p.el().querySelector('td-loader')).toBeNull();
+    expect(p.el().querySelector('.career .failed')).toBeNull();
+    expect(p.text('.career .name')).toBe('Omar');
+    expect(p.el().querySelectorAll('.stable .horse').length).toBe(2);
+    expect(p.text('td-panel.achievements .ach-failed')).toBe("Couldn't load your achievements.");
+    expect(p.el().querySelector('td-panel.achievements a.frame')!.getAttribute('href')).toBe('/paddock/achievements');
+  });
+
   it('empty state', async () => {
     const p = await open();
     await p.answer(HORSES, NO_ACHIEVEMENTS);

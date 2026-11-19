@@ -8,7 +8,7 @@ import { PaddockApi } from './paddock-api';
 import { achievementsModel, type AchievementsModel } from './achievements-model';
 import { avgFinish, hatCollection, sortStable, totals, wornHat } from './paddock-model';
 
-type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; jockey: GetJockeyResponse; horses: StableHorse[]; achievements: AchievementsModel };
+type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; jockey: GetJockeyResponse; horses: StableHorse[]; achievements: AchievementsModel | null };
 
 /** Your paddock: your career totals, your stable and your latest achievements, with Trophies to come. */
 @Component({
@@ -53,9 +53,11 @@ export class PaddockPage {
   protected reload(): void {
     const gen = ++this.generation;
     this.load.set({ status: 'loading' });
-    Promise.all([this.api.jockey(), this.api.stable(), this.api.achievements()]).then(
+    // Achievements failing only empties their panel; it never blocks the rest of the page.
+    const achievements = this.api.achievements().then(achievementsModel, () => null);
+    Promise.all([this.api.jockey(), this.api.stable(), achievements]).then(
       ([jockey, stable, achievements]) => {
-        if (gen === this.generation) this.load.set({ status: 'ready', jockey, horses: stable.horses, achievements: achievementsModel(achievements) });
+        if (gen === this.generation) this.load.set({ status: 'ready', jockey, horses: stable.horses, achievements });
       },
       () => { if (gen === this.generation) this.load.set({ status: 'error' }); },
     );
