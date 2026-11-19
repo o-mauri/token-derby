@@ -100,3 +100,6 @@ export * from './lib/market/price-chart/price-chart';
 export * from './lib/market/market-runner-card/market-runner-card';
 export * from './lib/market/market-panel/market-panel';
 export * from './lib/market/market-status/market-status';
+export * from './lib/achievement-badge/achievement-badge';
+export * from './lib/achievement-badge/scenes';
+export * from './lib/achievement-badge/ring';
