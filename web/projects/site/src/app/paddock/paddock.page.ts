@@ -54,7 +54,7 @@ export class PaddockPage {
     const gen = ++this.generation;
     this.load.set({ status: 'loading' });
     // Achievements failing only empties their panel; it never blocks the rest of the page.
-    const achievements = this.api.achievements().then(achievementsModel, () => null);
+    const achievements = this.api.achievements().then(achievementsModel).catch(() => null);
     Promise.all([this.api.jockey(), this.api.stable(), achievements]).then(
       ([jockey, stable, achievements]) => {
         if (gen === this.generation) this.load.set({ status: 'ready', jockey, horses: stable.horses, achievements });

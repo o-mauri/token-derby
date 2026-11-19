@@ -163,6 +163,16 @@ describe('Paddock page', () => {
     expect(p.el().querySelector('td-panel.achievements a.frame')!.getAttribute('href')).toBe('/paddock/achievements');
   });
 
+  it('a malformed achievements response leaves the rest of the page', async () => {
+    const p = await open();
+    p.http.expectOne('/api/jockey/me').flush(JOCKEY);
+    p.http.expectOne('/api/jockey/me/horses').flush({ horses: HORSES });
+    p.http.expectOne('/api/jockey/me/achievements').flush({});
+    await p.settle();
+    expect(p.text('.career .name')).toBe('Omar');
+    expect(p.text('td-panel.achievements .ach-failed')).toBe("Couldn't load your achievements.");
+  });
+
   it('empty state', async () => {
     const p = await open();
     await p.answer(HORSES, NO_ACHIEVEMENTS);

@@ -97,6 +97,13 @@ describe('Achievements page', () => {
     expect(p.el().querySelector('.failed')).toBeNull();
   });
 
+  it('shows the error when the response is malformed', async () => {
+    const p = await open();
+    p.http.expectOne('/api/jockey/me/achievements').flush({});
+    await p.settle();
+    expect(p.text('.failed')).toContain("Couldn't load your achievements.");
+  });
+
   it('signed-out prompt', async () => {
     const p = await open({});
     expect(p.el().querySelector('td-google-button a')?.getAttribute('href')).toBe('/api/auth/google/start?return_to=%2Fpaddock%2Fachievements');

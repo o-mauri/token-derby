@@ -37,8 +37,8 @@ export class AchievementsPage {
   protected reload(): void {
     const gen = ++this.generation;
     this.load.set({ status: 'loading' });
-    this.api.achievements().then(
-      (res) => { if (gen === this.generation) this.load.set({ status: 'ready', model: achievementsModel(res) }); },
+    this.api.achievements().then(achievementsModel).then(
+      (model) => { if (gen === this.generation) this.load.set({ status: 'ready', model }); },
       () => { if (gen === this.generation) this.load.set({ status: 'error' }); },
     );
   }
