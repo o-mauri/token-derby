@@ -65,8 +65,15 @@ Checks run in `api/src/achievements/`: `race-checks.ts` on race finish,
 `web/projects/ui/src/lib/achievement-badge/scenes.ts`. The signed-in jockey reads
 theirs from `GET /api/jockey/me/achievements`.
 
-To add one: add the registry entry, add its check (the `Record` types make a
-missing check fail `tsc`), and add a scene.
+To add one: add the registry entry, add its check, and add a scene. A missing
+race-finish check fails `tsc` (`RACE_CHECKS` is a `Record` over every race-finish
+id); league and hat checks aren't typed that way, so test them. A missing scene
+fails the badge spec (`achievement-badge.spec.ts`).
+
+Secret ids and scene keys are opaque (`secret-1` to `secret-6`). Their names and
+descriptions live only in `api/src/achievements/secrets.ts` and are served once
+earned; `api/test/achievements/secret-leak.test.ts` fails if any of that text
+appears under `web/projects` or `shared/src`.
 
 A race counts for achievements only if it is an org race with 3+ distinct
 jockeys that ran long enough to earn full XP.
@@ -81,9 +88,27 @@ default) gates all live recording.
 3. Apply it: the same command with `--apply`.
 4. Set `ACHIEVEMENTS_LIVE=1` and deploy.
 
-The backfill deletes and rebuilds every achievement and pays no XP. Run it
-BEFORE the flag is switched on: running it later wipes achievements that history
-can't rebuild (Marathon, Charge!, Wire to Wire, Snatched It, The Hare).
+Run steps 3 and 4 in a window where no race ends and no league season rolls over
+until the flag-on deploy has finished. Anything finalised between the backfill
+and the flag going on is recorded by neither: the backfill has already scanned,
+and the live path is still off.
+
+The backfill deletes and rebuilds every achievement and pays no XP. It exits
+non-zero and lists each failed race, season or hat rebuild with its user; re-run
+it (before the flag is on) to repair them.
+
+Don't re-run it once the flag is on. It deletes everything first and replays only
+what its scan saw, so live recording during the run collides with it: grants from
+a race or season finalised mid-run can be wiped or counted against half-rebuilt
+stats, and a one-off it has deleted but not yet rebuilt (a career step from the
+reset stats, or a hat find) can be granted again live, paying its XP twice. Hat grants are also re-dated to the run time. (Races
+replay from stored rows, so this isn't about lost history: the in-race tallies
+Marathon, Charge!, Wire to Wire, Snatched It and `secret-2` read are on the race
+rows, and only races from before those were recorded can't earn them.)
+
+`org_ids` in `backfillAchievements` is for tests only: it wipes all achievements
+of every user found in those orgs, but replays only those orgs' races and leagues,
+so their achievements from anywhere else are lost.
 
 ## Releases
 
