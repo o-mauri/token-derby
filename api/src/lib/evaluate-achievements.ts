@@ -88,18 +88,15 @@ export function evaluateAchievements(inp: EvaluateInput): EvaluateOutput {
   // Took the lead! — must run before Overtake!; consumes the 2->1 step.
   const prevRank = inp.prev.last_rank;
   let leadTook = false;
-  if (
-    prevRank !== undefined &&
-    prevRank > 1 &&
-    inp.new_rank === 1 &&
-    next.lead_take_awards < MIDRACE_CAPS.lead_take_awards
-  ) {
+  const tookLead = prevRank !== undefined && prevRank > 1 && inp.new_rank === 1;
+  // Snatched It needs every lead-take, even after the toast/XP cap.
+  if (tookLead) next.last_took_lead_at = inp.now_ms;
+  if (tookLead && next.lead_take_awards < MIDRACE_CAPS.lead_take_awards) {
     const event: RecentEvent = { at: inp.now_ms, name: 'Took the lead!', xp: MIDRACE_XP.took_lead };
     events.push(event);
     next.recent_events.push(event);
     xpDelta += MIDRACE_XP.took_lead;
     next.lead_take_awards += 1;
-    next.last_took_lead_at = inp.now_ms;
     leadTook = true;
   }
 

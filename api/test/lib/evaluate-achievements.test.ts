@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { MIDRACE_CAPS } from '@token-derby/shared';
 import { evaluateAchievements, type AchievementState, type EvaluateInput } from '../../src/lib/evaluate-achievements.js';
 
 const HOUR_MS = 3_600_000;
@@ -580,5 +581,16 @@ describe('evaluateAchievements — per-race tally', () => {
     prev.last_rank = 2;
     const r = evaluateAchievements(input({ prev, new_rank: 1 }));
     expect(r.next.last_took_lead_at).toBe(1_000_000);
+  });
+
+  it('last_took_lead_at still updates on a lead-take after the Took the lead! cap', () => {
+    const prev = emptyState();
+    prev.last_rank = 2;
+    prev.lead_take_awards = MIDRACE_CAPS.lead_take_awards;
+    prev.last_took_lead_at = 500_000;
+    const r = evaluateAchievements(input({ prev, new_rank: 1 }));
+    expect(r.next.last_took_lead_at).toBe(1_000_000);
+    expect(r.events_this_tick.map((e) => e.name)).not.toContain('Took the lead!');
+    expect(r.next.lead_take_awards).toBe(MIDRACE_CAPS.lead_take_awards);
   });
 });
