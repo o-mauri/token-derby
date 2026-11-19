@@ -1,4 +1,4 @@
-import { BatchWriteCommand, GetCommand, PutCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { BatchWriteCommand, DeleteCommand, GetCommand, PutCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { achievementById, type AchievementGrant, type AchievementId } from '@token-derby/shared';
 import { ddb, TABLE } from './client.js';
 import { achievementKey, achievementStatsKey, ACHIEVEMENT_SK_PREFIX, USER_PK_PREFIX } from './keys.js';
@@ -34,6 +34,11 @@ export async function getAchStats(user_id: string): Promise<AchStats> {
   if (!Item) return emptyStats();
   const { pk: _pk, sk: _sk, ...rest } = Item;
   return { ...emptyStats(), ...rest } as AchStats;
+}
+
+// Back to zero: with no row, reads return empty stats and the next write starts fresh.
+export async function resetAchStats(user_id: string): Promise<void> {
+  await ddb.send(new DeleteCommand({ TableName: TABLE, Key: achievementStatsKey(user_id) }));
 }
 
 // Optimistic read-modify-write on `version`; retries when another writer wins.
