@@ -1,4 +1,4 @@
-import { GRID, SPRITE_WIDTH, type Hat } from '@token-derby/shared';
+import { GRID, SPRITE_WIDTH } from '@token-derby/shared';
 import { FACE_ROWS } from '../horse-face/horse-face';
 
 // Pixel-art scenes for achievement badges, ported from the approved art reference.
@@ -178,8 +178,6 @@ const HR: readonly string[] = GRID.map((row, y) => row.map((tag, x) => {
 // Half-size sprite for horses in the distance: every other row and column.
 const MINI = HR.filter((_, y) => y % 2 === 1).map((r) => [...r].filter((_, x) => x % 2 === 1).join('')).slice(1);
 
-const hatColours = (h: Hat): Palette => ('colors' in h ? h.colors : h.variants[0]!) as Palette;
-
 export type SceneApi = {
   t(): number;
   dot(x: number, y: number, col: string): void;
@@ -191,8 +189,6 @@ export type SceneApi = {
   big(x: number, y: number, colour?: string, opts?: PutOptions): void;
   pony(x: number, y: number, colour?: string, opts?: PutOptions): void;
   face(x: number, y: number, colour?: string, opts?: PutOptions): void;
-  hat(h: Hat, x: number, y: number, colOf?: PaletteFn): void;
-  bigHat(h: Hat, x: number, y: number, colOf?: PaletteFn): void;
 };
 
 export type Scene = (s: SceneApi) => void;
@@ -218,15 +214,6 @@ export function drawScene(fn: Scene, t: number): (string | undefined)[] {
     big: (x, y, colour = 'brown', opts = {}) => api.put(HR, x, y, HORSES[colour], { scale: 2, ...opts }),
     pony: (x, y, colour = 'grey', opts = {}) => api.put(MINI, x, y, HORSES[colour], { scale: 1, ...opts }),
     face: (x, y, colour = 'brown', opts = {}) => api.put(FACE_ROWS, x, y, HORSES[colour], { scale: 2, ...opts }),
-    // Hats sit on the sprite as in the race: rows above the 4th overhang upwards, columns from 23.
-    hat: (h, x, y, colOf) => {
-      const ext = Math.max(0, h.rows.length - 4), c = hatColours(h);
-      h.rows.forEach((r, i) => [...r].forEach((ch, j) => { if (ch !== '.') api.dot(x + 23 + j, y + i - ext, (colOf ? colOf(ch) : c[ch])!); }));
-    },
-    bigHat: (h, x, y, colOf) => {
-      const ext = Math.max(0, h.rows.length - 4), c = hatColours(h);
-      h.rows.forEach((r, i) => [...r].forEach((ch, j) => { if (ch !== '.') api.rect(x + (23 + j) * 2, y + (i - ext) * 2, 2, 2, (colOf ? colOf(ch) : c[ch])!); }));
-    },
   };
   fn(api);
   return px;
