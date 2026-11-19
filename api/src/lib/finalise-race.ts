@@ -13,6 +13,8 @@ import { sendOrgWebhook } from './webhook.js';
 import { sendOrgSlack } from './slack/send.js';
 import { scoreLeagueRace } from './score-league-race.js';
 import { raceResultOf } from './race-result.js';
+import { achievementsLive } from '../achievements/flag.js';
+import { recordRaceAchievements } from '../achievements/on-race-finish.js';
 import { randomUUID } from 'node:crypto';
 
 export type FinaliseResult = {
@@ -103,6 +105,18 @@ export async function finaliseRace(race: Race, now: Date): Promise<FinaliseResul
   // League fixtures: award division points into the season standings. Idempotent
   // per (horse, round). The returned per-division breakdown feeds the webhook.
   const leagueResult = race.league_id ? await scoreLeagueRace(race, stamped) : null;
+
+  if (achievementsLive()) {
+    try {
+      const finished = ranked.map((h, i) => ({ ...h, rank: i + 1 }));
+      await recordRaceAchievements(race, finished, now, {
+        pay_xp: true,
+        league_divisions: leagueResult?.divisions,
+      });
+    } catch (e) {
+      console.error('recordRaceAchievements failed', { race_id: race.race_id, error: e });
+    }
+  }
 
   const result = raceResultOf(stamped, 'finished');
   const ended_at = await setRaceEndedIfAbsent(race.race_id, now.toISOString(), result);

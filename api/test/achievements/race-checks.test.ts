@@ -113,6 +113,10 @@ describe('results', () => {
     expect(run('early-bird', ctx(f, 2))).toBe(1);
     expect(run('early-bird', ctx(f, 1))).toBe(0);
   });
+  it('early-bird: compares by horse_id so copies work', () => {
+    const f = [horse(1, 9, { joined_at: '2026-03-02T09:40:00Z' }), horse(2, 1, { joined_at: '2026-03-02T09:10:00Z' })];
+    expect(run('early-bird', ctx(f, 2, { me: { ...f[1]! } }))).toBe(1);
+  });
   it('glass-cannon: won with no hat', () => {
     expect(run('glass-cannon', ctx([horse(1, 9, { equipped_hat: undefined }), horse(2, 1)], 1))).toBe(1);
     expect(run('glass-cannon', ctx([horse(1, 9), horse(2, 1)], 1))).toBe(0);

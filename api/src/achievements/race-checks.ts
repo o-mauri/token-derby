@@ -76,7 +76,7 @@ const RESULTS = {
   },
   'early-bird': c => {
     const mine = Date.parse(c.me.joined_at);
-    return flag(c.field.every(h => h === c.me || Date.parse(h.joined_at) > mine));
+    return flag(c.field.every(h => h.horse_id === c.me.horse_id || Date.parse(h.joined_at) > mine));
   },
   'glass-cannon': c => flag(won(c) && !c.me.equipped_hat),
 } satisfies Partial<Record<RaceAchievementId, Check<RaceFinishCtx>>>;
