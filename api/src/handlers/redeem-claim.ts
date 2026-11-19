@@ -5,6 +5,8 @@ import { getStableHorse, appendStableHorseHat, awardHorseXp } from '../db/stable
 import { redeemClaimSlot } from '../db/claims.js';
 import { lookupClaim, decidePackOutcome } from '../lib/redeem-claim.js';
 import { ok, err, parseJson } from '../lib/http.js';
+import { achievementsLive } from '../achievements/flag.js';
+import { recordHatAchievements } from '../achievements/hat-checks.js';
 import { readCliVersion, meetsMinimumCliVersion, versionMismatchMessage } from '../lib/version.js';
 
 export const handler: ApiHandler = async (event) => {
@@ -61,6 +63,13 @@ export const handler: ApiHandler = async (event) => {
   if (decision.result === 'hat') {
     const hat_index = await appendStableHorseHat(auth.user_id, horse.stable_horse_id, decision.collected);
     if (hat_index === null) return err('STABLE_HORSE_NOT_FOUND', 'No such horse in your stable');
+    if (achievementsLive()) {
+      try {
+        await recordHatAchievements(auth.user_id, horse.stable_horse_id, { pay_xp: true });
+      } catch (e) {
+        console.error('hat achievements failed', e);
+      }
+    }
     const response: RedeemClaimResponse = {
       result: 'hat',
       collected: decision.collected,

@@ -5,6 +5,8 @@ import { authenticate } from '../lib/auth.js';
 import { getStableHorse, applyRollResult } from '../db/stable.js';
 import { rollHat, DUPLICATE_XP_FRACTION, NO_HAT_XP_FRACTION } from '../lib/roll-hat.js';
 import { ok, err } from '../lib/http.js';
+import { achievementsLive } from '../achievements/flag.js';
+import { recordHatAchievements } from '../achievements/hat-checks.js';
 
 export const handler: ApiHandler = async (event) => {
   const auth = await authenticate(event);
@@ -38,6 +40,13 @@ export const handler: ApiHandler = async (event) => {
       expected_last_rolled_level: lastRolledLevel,
       append_hat: decision.collected,
     });
+    if (achievementsLive()) {
+      try {
+        await recordHatAchievements(auth.user_id, stable_horse_id, { pay_xp: true });
+      } catch (e) {
+        console.error('hat achievements failed', e);
+      }
+    }
     const response: RollHatResponse = {
       result: 'hat',
       collected: decision.collected,
