@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import * as apply from '../../src/achievements/apply.js';
 import { randomUUID } from 'node:crypto';
 import type { League, LeagueSeasonResult, LeagueStanding } from '@token-derby/shared';
 import { leagueGrantsByUser, recordLeagueAchievements, type RolloverCtx } from '../../src/achievements/league-checks.js';
@@ -37,6 +38,11 @@ function ctx(over: Partial<RolloverCtx> = {}): RolloverCtx {
     ...over,
   };
 }
+
+vi.mock('../../src/achievements/apply.js', async (orig) => {
+  const real = await orig<typeof import('../../src/achievements/apply.js')>();
+  return { ...real, applyGrants: vi.fn(real.applyGrants) };
+});
 
 describe('leagueGrantsByUser', () => {
   it('grants Division Champion and Ultimate Champion for a division-1 win', () => {
@@ -142,6 +148,29 @@ describe('recordLeagueAchievements', () => {
     expect(grants.find((g) => g.id === 'division-champion')?.count).toBe(1);
     expect(grants.find((g) => g.id === 'ultimate-champion')?.count).toBe(1);
     expect((await getStableHorse(users[0]!, horses[0]!))?.xp).toBe(150 + 400 + 100);
+  });
+
+  it('a user whose grant throws is retried on re-run; others are not regranted', async () => {
+    const { users, c } = await seeded();
+    c.result.promoted = [c.standings[1]!.stable_horse_id];
+    const real = (await vi.importActual<typeof import('../../src/achievements/apply.js')>('../../src/achievements/apply.js')).applyGrants;
+    const spy = vi.mocked(apply.applyGrants);
+    spy.mockImplementation(async (i) => { if (i.user_id === users[1]) throw new Error('boom'); return real(i); });
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await recordLeagueAchievements(c, { pay_xp: false });
+    err.mockRestore();
+    expect((await listAchievementGrants(users[1]!)).length).toBe(0);
+    spy.mockImplementation(real);
+    await recordLeagueAchievements(c, { pay_xp: false });
+    expect((await listAchievementGrants(users[1]!)).find((g) => g.id === 'promoted')?.count).toBe(1);
+    expect((await listAchievementGrants(users[0]!)).find((g) => g.id === 'division-champion')?.count).toBe(1);
+  });
+
+  it('rebuild grants despite markers', async () => {
+    const { users, c } = await seeded();
+    await recordLeagueAchievements(c, { pay_xp: false });
+    await recordLeagueAchievements(c, { pay_xp: false, rebuild: true });
+    expect((await listAchievementGrants(users[0]!)).find((g) => g.id === 'division-champion')?.count).toBe(2);
   });
 
   it('pay_xp false records without XP', async () => {

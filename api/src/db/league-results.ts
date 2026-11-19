@@ -22,19 +22,28 @@ export async function getSeasonResult(org_id: string, season: number): Promise<L
   return rest as LeagueSeasonResult;
 }
 
-// Set-once marker: true only for the first caller, so repeatable season grants never double up.
-export async function tryMarkAchievementsRecorded(org_id: string, season: number): Promise<boolean> {
+// Per-user set-once marker: true only for the first caller for that user.
+export async function tryMarkUserAchievementsRecorded(org_id: string, season: number, user_id: string): Promise<boolean> {
   try {
     await ddb.send(new UpdateCommand({
       TableName: TABLE,
       Key: orgLeagueSeasonResultKey(org_id, season),
-      UpdateExpression: 'SET achievements_recorded = :t',
-      ConditionExpression: 'attribute_exists(pk) AND attribute_not_exists(achievements_recorded)',
-      ExpressionAttributeValues: { ':t': true },
+      UpdateExpression: 'ADD achievements_recorded_users :u',
+      ConditionExpression: 'attribute_exists(pk) AND NOT contains(achievements_recorded_users, :id)',
+      ExpressionAttributeValues: { ':u': new Set([user_id]), ':id': user_id },
     }));
     return true;
   } catch (e: any) {
     if (e?.name === 'ConditionalCheckFailedException') return false;
     throw e;
   }
+}
+
+export async function unmarkUserAchievementsRecorded(org_id: string, season: number, user_id: string): Promise<void> {
+  await ddb.send(new UpdateCommand({
+    TableName: TABLE,
+    Key: orgLeagueSeasonResultKey(org_id, season),
+    UpdateExpression: 'DELETE achievements_recorded_users :u',
+    ExpressionAttributeValues: { ':u': new Set([user_id]) },
+  }));
 }

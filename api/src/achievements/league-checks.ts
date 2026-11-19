@@ -2,7 +2,7 @@ import {
   byStanding, leaguePoints, leagueXpMultiplier,
   type AchievementId, type League, type LeagueSeasonResult, type LeagueStanding,
 } from '@token-derby/shared';
-import { getSeasonResult, tryMarkAchievementsRecorded } from '../db/league-results.js';
+import { getSeasonResult, tryMarkUserAchievementsRecorded, unmarkUserAchievementsRecorded } from '../db/league-results.js';
 import { listSeasonStandings } from '../db/league-standings.js';
 import { listHorses } from '../db/horses.js';
 import { listRacesByOrgId } from '../db/races.js';
@@ -142,15 +142,24 @@ export async function loadRolloverCtx(league: League, season: number): Promise<R
   return { league, result, previous, standings, fixtures };
 }
 
-export async function recordLeagueAchievements(ctx: RolloverCtx, opts: { pay_xp: boolean }): Promise<void> {
-  const byUser = leagueGrantsByUser(ctx);
-  if (byUser.size === 0) return;
-  if (!(await tryMarkAchievementsRecorded(ctx.result.org_id, ctx.result.season))) return;
-  for (const [user_id, { stable_horse_id, grants }] of byUser) {
+// Marks each user before granting (never double-grant); a failed grant unmarks so a re-run retries it.
+// `rebuild` skips the markers for backfills that recreate a user's achievements from scratch.
+export async function recordLeagueAchievements(
+  ctx: RolloverCtx,
+  opts: { pay_xp: boolean; rebuild?: boolean },
+): Promise<void> {
+  const { org_id, season, finished_at } = ctx.result;
+  for (const [user_id, { stable_horse_id, grants }] of leagueGrantsByUser(ctx)) {
+    let marked = false;
     try {
-      await applyGrants({ user_id, stable_horse_id, grants, at: ctx.result.finished_at, pay_xp: opts.pay_xp });
+      if (!opts.rebuild) {
+        if (!(await tryMarkUserAchievementsRecorded(org_id, season, user_id))) continue;
+        marked = true;
+      }
+      await applyGrants({ user_id, stable_horse_id, grants, at: finished_at, pay_xp: opts.pay_xp });
     } catch (e) {
-      console.error('recordLeagueAchievements failed for user', { org_id: ctx.result.org_id, season: ctx.result.season, user_id, error: e });
+      if (marked) await unmarkUserAchievementsRecorded(org_id, season, user_id).catch(() => {});
+      console.error('recordLeagueAchievements failed for user', { org_id, season, user_id, error: e });
     }
   }
 }
