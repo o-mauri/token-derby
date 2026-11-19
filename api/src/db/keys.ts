@@ -199,3 +199,14 @@ export function cliAuthRequestKey(device_code: string) {
 export function cliAuthCodeKey(user_code: string) {
   return { pk: `${CLICODE_PK_PREFIX}${user_code}`, sk: 'META' };
 }
+
+export const ACHIEVEMENT_SK_PREFIX = 'ACH#';
+export const ACHIEVEMENT_STATS_SK = 'ACH_STATS';
+
+export function achievementKey(user_id: string, id: string) {
+  return { pk: `${USER_PK_PREFIX}${user_id}`, sk: `${ACHIEVEMENT_SK_PREFIX}${id}` };
+}
+
+export function achievementStatsKey(user_id: string) {
+  return { pk: `${USER_PK_PREFIX}${user_id}`, sk: ACHIEVEMENT_STATS_SK };
+}

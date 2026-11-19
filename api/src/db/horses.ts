@@ -158,6 +158,23 @@ export async function setHorseXpAwarded(
   }
 }
 
+// Conditional marker so a race's achievements are applied once per horse.
+export async function setHorseAchievementsApplied(race_id: string, horse_id: string): Promise<boolean> {
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: TABLE,
+      Key: horseKey(race_id, horse_id),
+      UpdateExpression: 'SET ach_applied = :t',
+      ConditionExpression: 'attribute_not_exists(ach_applied)',
+      ExpressionAttributeValues: { ':t': true },
+    }));
+    return true;
+  } catch (e: any) {
+    if (e?.name === 'ConditionalCheckFailedException') return false;
+    throw e;
+  }
+}
+
 export type HorseHeartbeatRecord = {
   current_tokens: number;
   scored_tokens?: number;
