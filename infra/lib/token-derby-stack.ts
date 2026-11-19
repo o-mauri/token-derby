@@ -163,6 +163,7 @@ export class TokenDerbyStack extends cdk.Stack {
       ADMIN_SSM_PREFIX: config.ssmPrefix,
       AUTH_SSM_PREFIX: config.authSsmPrefix,
       SITE_ORIGIN: `https://${APP_DOMAIN}`,
+      ACHIEVEMENTS_LIVE: '0',
     };
 
     const makeFn = (name: string, fileBase: string, opts?: { timeout?: cdk.Duration; memorySize?: number }) => {
@@ -261,6 +262,7 @@ export class TokenDerbyStack extends cdk.Stack {
     const createStableHorseFn = makeFn('CreateStableHorseFn', 'create-stable-horse');
     const updateStableHorseFn = makeFn('UpdateStableHorseFn', 'update-stable-horse');
     const deleteStableHorseFn = makeFn('DeleteStableHorseFn', 'delete-stable-horse');
+    const getAchievementsFn = makeFn('GetAchievementsFn', 'get-achievements');
     const rollHatFn = makeFn('RollHatFn', 'roll-hat');
     const equipHatFn = makeFn('EquipHatFn', 'equip-hat');
 
@@ -432,6 +434,7 @@ export class TokenDerbyStack extends cdk.Stack {
     httpApi.addRoutes({ path: '/api/jockey/init', methods: [HttpMethod.POST], integration: new HttpLambdaIntegration('InitJockeyInt', initJockeyFn) });
     httpApi.addRoutes({ path: '/api/jockey/me', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('GetJockeyInt', getJockeyFn) });
     httpApi.addRoutes({ path: '/api/jockey/me', methods: [HttpMethod.PUT], integration: new HttpLambdaIntegration('UpdateJockeyInt', updateJockeyFn) });
+    httpApi.addRoutes({ path: '/api/jockey/me/achievements', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('GetAchievementsInt', getAchievementsFn) });
     httpApi.addRoutes({ path: '/api/jockey/me/horses', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('ListStableInt', listStableFn) });
     httpApi.addRoutes({ path: '/api/jockey/me/horses', methods: [HttpMethod.POST], integration: new HttpLambdaIntegration('CreateStableHorseInt', createStableHorseFn) });
     httpApi.addRoutes({ path: '/api/jockey/me/horses/{stable_horse_id}', methods: [HttpMethod.PUT], integration: new HttpLambdaIntegration('UpdateStableHorseInt', updateStableHorseFn) });
