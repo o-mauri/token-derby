@@ -20,6 +20,10 @@ import type { FinishedHorse } from '../src/achievements/context.js';
 
 type Row = Record<string, any>;
 
+// One user whose achievements failed to rebuild for a race, league season or their hats.
+export type BackfillFailure = { source: string; user_id: string | undefined; error: string };
+export type BackfillResult = { users: number; grants: number; failures: BackfillFailure[] };
+
 export type BackfillOpts = {
   apply: boolean;
   // Limits races and leagues to these orgs, and skips the global user sweep.
@@ -64,7 +68,7 @@ async function leagueDivisionsFor(
   return rankLeagueDivisions(entries);
 }
 
-export async function backfillAchievements(opts: BackfillOpts): Promise<{ users: number; grants: number }> {
+export async function backfillAchievements(opts: BackfillOpts): Promise<BackfillResult> {
   const orgs = opts.org_ids ? new Set(opts.org_ids) : null;
   const items = await scanAll();
   const meta = new Map<string, Race>();
@@ -109,29 +113,44 @@ export async function backfillAchievements(opts: BackfillOpts): Promise<{ users:
   console.log(`users: ${users.size}  valid races: ${races.length}  league seasons: ${seasons.length}`);
   if (!opts.apply) {
     console.log('dry run: nothing written (pass --apply to rebuild)');
-    return { users: users.size, grants: 0 };
+    return { users: users.size, grants: 0, failures: [] };
   }
 
   for (const uid of users) {
     await deleteAllAchievements(uid);
     await resetAchStats(uid);
   }
+  const failures: BackfillFailure[] = [];
+  const failed = (source: string) => (user_id: string | undefined, e: unknown) =>
+    failures.push({ source, user_id, error: e instanceof Error ? e.message : String(e) });
   const divCache = new Map<string, Map<string, number>>();
   for (const { race, ranked, at } of races) {
     const league_divisions = await leagueDivisionsFor(race, ranked, divCache);
-    await recordRaceAchievements(race, ranked, at, { pay_xp: false, rebuild: true, league_divisions });
+    await recordRaceAchievements(race, ranked, at, {
+      pay_xp: false, rebuild: true, league_divisions, onError: failed(`race ${race.race_id}`),
+    });
   }
-  for (const ctx of seasons) await recordLeagueAchievements(ctx, { pay_xp: false, rebuild: true });
-  for (const uid of users) await recordHatAchievements(uid, null, { pay_xp: false });
+  for (const ctx of seasons) {
+    const source = `league ${ctx.result.org_id} season ${ctx.result.season}`;
+    await recordLeagueAchievements(ctx, { pay_xp: false, rebuild: true, onError: failed(source) });
+  }
+  for (const uid of users) {
+    await recordHatAchievements(uid, null, { pay_xp: false }).catch((e) => failed('hats')(uid, e));
+  }
 
   let grants = 0;
   for (const uid of users) grants += (await listAchievementGrants(uid)).length;
   console.log(`rebuilt ${users.size} users, ${grants} achievement rows`);
-  return { users: users.size, grants };
+  if (failures.length) {
+    console.error(`${failures.length} failures:`);
+    for (const f of failures) console.error(`  ${f.source}  user ${f.user_id ?? '-'}: ${f.error}`);
+  }
+  return { users: users.size, grants, failures };
 }
 
 async function main(): Promise<void> {
-  await backfillAchievements({ apply: process.argv.includes('--apply') });
+  const { failures } = await backfillAchievements({ apply: process.argv.includes('--apply') });
+  if (failures.length) process.exit(1);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { DeleteCommand } from '@aws-sdk/lib-dynamodb';
 import type { Horse, Race } from '@token-derby/shared';
@@ -13,6 +13,19 @@ import { putHorseForTest } from '../helpers/horse-seed.js';
 import { putLeague } from '../../src/db/leagues.js';
 import { ensureStanding, listSeasonStandings } from '../../src/db/league-standings.js';
 import type { League } from '@token-derby/shared';
+
+// applyGrants throws for the user named here, so a failure can be forced.
+const failFor = vi.hoisted(() => ({ user_id: '' }));
+vi.mock('../../src/achievements/apply.js', async (orig) => {
+  const real = await orig<typeof import('../../src/achievements/apply.js')>();
+  return {
+    ...real,
+    applyGrants: (async (args) => {
+      if (args.user_id === failFor.user_id) throw new Error('forced failure');
+      return real.applyGrants(args);
+    }) as typeof real.applyGrants,
+  };
+});
 
 type Jockey = { user_id: string; stable_horse_id: string };
 
@@ -128,5 +141,30 @@ describe('backfillAchievements', () => {
     expect(ids).toContain('league-debut');
     expect(ids).toContain('swan-song');
     expect((await listSeasonStandings(org, 1)).every((s) => s.points === 0)).toBe(true);
+  });
+
+  describe('failures', () => {
+    afterEach(() => { failFor.user_id = ''; });
+
+    it('reports a failed user per race and keeps rebuilding the others', async () => {
+      const org = `org-${randomUUID()}`;
+      const [a, b, c] = (await jockeys(3)) as [Jockey, Jockey, Jockey];
+      const race = await seedFinished(org, at(0), [a, b, c]);
+      failFor.user_id = b.user_id;
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const res = await backfillAchievements({ apply: true, org_ids: [org] });
+      errors.mockRestore();
+      expect(res.failures).toContainEqual({ source: `race ${race.race_id}`, user_id: b.user_id, error: 'forced failure' });
+      expect(res.failures.every((f) => f.user_id === b.user_id)).toBe(true);
+      expect((await listAchievementGrants(a.user_id)).map((g) => g.id)).toContain('races-1');
+    });
+
+    it('has no failures on a clean run', async () => {
+      const org = `org-${randomUUID()}`;
+      const [a, b, c] = (await jockeys(3)) as [Jockey, Jockey, Jockey];
+      await seedFinished(org, at(0), [a, b, c]);
+      expect((await backfillAchievements({ apply: true, org_ids: [org] })).failures).toEqual([]);
+    });
   });
 });

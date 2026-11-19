@@ -13,6 +13,8 @@ export type RecordOpts = {
   pay_xp: boolean;
   rebuild?: boolean;
   league_divisions?: LeagueRaceResult['divisions'];
+  // Called for each horse that failed after logging; live callers leave it unset.
+  onError?: (user_id: string | undefined, error: unknown) => void;
 };
 
 type LeagueBase = Pick<LeagueCtx, 'final_round' | 'reigning_ultimate_user_ids'>;
@@ -91,6 +93,7 @@ export async function recordRaceAchievements(
       await recordHorse(me);
     } catch (e) {
       console.error('recordRaceAchievements failed for horse', { race_id: race.race_id, horse_id: me.horse_id, error: e });
+      opts.onError?.(me.user_id, e);
     }
   }
 }

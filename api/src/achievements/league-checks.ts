@@ -146,7 +146,7 @@ export async function loadRolloverCtx(league: League, season: number): Promise<R
 // `rebuild` skips the markers for backfills that recreate a user's achievements from scratch.
 export async function recordLeagueAchievements(
   ctx: RolloverCtx,
-  opts: { pay_xp: boolean; rebuild?: boolean },
+  opts: { pay_xp: boolean; rebuild?: boolean; onError?: (user_id: string, error: unknown) => void },
 ): Promise<void> {
   const { org_id, season, finished_at } = ctx.result;
   for (const [user_id, { stable_horse_id, grants }] of leagueGrantsByUser(ctx)) {
@@ -160,6 +160,7 @@ export async function recordLeagueAchievements(
     } catch (e) {
       if (marked) await unmarkUserAchievementsRecorded(org_id, season, user_id).catch(() => {});
       console.error('recordLeagueAchievements failed for user', { org_id, season, user_id, error: e });
+      opts.onError?.(user_id, e);
     }
   }
 }
