@@ -1,6 +1,6 @@
 import type { Horse, Race, RaceEndedEvent } from '@token-derby/shared';
 import {
-  xpForRaceFinish, raceXpMultiplier, buildSeasonStandings, scoredOf,
+  xpForRaceFinish, raceXpMultiplier, raceLiveDurationMs, buildSeasonStandings, scoredOf,
   MIN_PACE_RACE_MINUTES,
 } from '@token-derby/shared';
 import { listHorses, setHorseFinalTokens, setHorseXpAwarded } from '../db/horses.js';
@@ -74,13 +74,7 @@ export async function finaliseRace(race: Race, now: Date): Promise<FinaliseResul
   const distinct_jockeys = new Set(
     stamped.map(h => h.user_id).filter((id): id is string => Boolean(id)),
   ).size;
-  const startMs = new Date(race.start_time).getTime();
-  const createdMs = new Date(race.created_at).getTime();
-  const liveStartMs = Math.max(
-    Number.isFinite(startMs) ? startMs : createdMs,
-    Number.isFinite(createdMs) ? createdMs : startMs,
-  );
-  const duration_ms = Math.max(0, now.getTime() - liveStartMs);
+  const duration_ms = raceLiveDurationMs(race, now);
   const xp_multiplier = raceXpMultiplier({ distinct_jockeys, duration_ms });
 
   const finishMs = now.getTime();

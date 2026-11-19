@@ -170,3 +170,18 @@ export function leagueXpMultiplier(distinctHorses: number): number {
   if (distinctHorses >= LEAGUE_XP_GATE.half_horses) return 0.5;
   return 0;
 }
+
+// Milliseconds the race has been live at `now`. Start is clamped to created_at
+// so a back-dated start_time can't fake elapsed time.
+export function raceLiveDurationMs(
+  race: { start_time: string; created_at: string },
+  now: Date,
+): number {
+  const startMs = new Date(race.start_time).getTime();
+  const createdMs = new Date(race.created_at).getTime();
+  const liveStartMs = Math.max(
+    Number.isFinite(startMs) ? startMs : createdMs,
+    Number.isFinite(createdMs) ? createdMs : startMs,
+  );
+  return Math.max(0, now.getTime() - liveStartMs);
+}
