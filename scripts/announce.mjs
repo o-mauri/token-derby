@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { findChangelogEntry } from './release-lib.mjs';
+import { findChangelogEntry, CHANGELOG_PATH } from './release-lib.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_API_BASE = 'https://api.tokenderby.co.uk';
@@ -44,7 +44,7 @@ export async function announce(component, version) {
   }
   const base = (process.env.TOKEN_DERBY_API_BASE ?? DEFAULT_API_BASE).replace(/\/$/, '');
 
-  const changelog = JSON.parse(readFileSync(resolve(ROOT, 'site/src/changelog.json'), 'utf8'));
+  const changelog = JSON.parse(readFileSync(CHANGELOG_PATH, 'utf8'));
   const entry = findChangelogEntry(changelog, component, version);
 
   const { token } = await postJson(`${base}/admin/login`, {

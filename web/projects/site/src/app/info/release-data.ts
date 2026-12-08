@@ -1,7 +1,7 @@
 // Read-only views of the release script's own files; scripts/release.mjs is the only writer.
-import changelog from '../../../../../../site/src/changelog.json';
+import changelog from '../../changelog.json';
 // Named imports, so only the version field is bundled, not the whole package.json.
-import { version as siteVersion } from '../../../../../../site/package.json';
+import { version as siteVersion } from '../../../../../package.json';
 import { version as cliVersion } from '../../../../../../cli/package.json';
 
 export type ChangelogEntry = { readonly version: string; readonly date: string; readonly component: 'site' | 'cli'; readonly changes: readonly string[] };

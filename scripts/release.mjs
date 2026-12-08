@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { spawnSync } from 'node:child_process';
 import { stdin as input, stdout as output } from 'node:process';
-import { bumpVersion, resolveBump } from './release-lib.mjs';
+import { bumpVersion, resolveBump, SITE_PKG_PATH, CHANGELOG_PATH } from './release-lib.mjs';
 import { announce } from './announce.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,8 +16,8 @@ if (component !== 'site' && component !== 'cli') {
   process.exit(1);
 }
 
-const pkgPath = resolve(ROOT, component === 'site' ? 'site/package.json' : 'cli/package.json');
-const changelogPath = resolve(ROOT, 'site/src/changelog.json');
+const pkgPath = component === 'site' ? SITE_PKG_PATH : resolve(ROOT, 'cli/package.json');
+const changelogPath = CHANGELOG_PATH;
 
 const rl = createInterface({ input, output });
 

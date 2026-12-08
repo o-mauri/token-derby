@@ -6,8 +6,8 @@
 feature work, for either component:
 
 - `cli/package.json` — the `version` field
-- `site/package.json` — the `version` field
-- `site/src/changelog.json` — the entry list (holds both `cli` and `site` entries)
+- `web/package.json` — the `version` field (the site's version)
+- `web/projects/site/src/changelog.json` — the entry list (holds both `cli` and `site` entries)
 
 Releases run through it, not by hand:
 
