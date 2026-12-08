@@ -11,6 +11,7 @@ import type {
   RollHatResponse, EquipHatRequest, EquipHatResponse,
   WebSessionCreateResponse,
   ClaimProbeResponse, RedeemClaimRequest, RedeemClaimResponse,
+  HatCatalogResponse,
   CliAuthStartRequest, CliAuthStartResponse,
   CliAuthPollRequest, CliAuthPollResponse,
   DeleteDeviceResponse,
@@ -104,6 +105,11 @@ export function createWebSession() {
 
 export function probeClaim(code: string) {
   return request<ClaimProbeResponse>('GET', `/claims/${encodeURIComponent(code)}`, undefined, undefined);
+}
+
+export function getHats(signal?: AbortSignal) {
+  return request<HatCatalogResponse>('GET', '/hats', undefined, undefined,
+    (url, init) => fetch(url, { ...init, signal }));
 }
 
 export function redeemClaim(code: string, body: RedeemClaimRequest) {
