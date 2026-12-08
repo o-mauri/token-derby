@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Button, Crumbs, ThemePicker, type Crumb } from '@token-derby/ui';
 
-/** The header on every market page: crumbs from MARKET down, then the version switch, theme picker and Home. */
+/** The header on every market page: crumbs from MARKET down, then the theme picker and Home. */
 @Component({
   selector: 'site-market-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
