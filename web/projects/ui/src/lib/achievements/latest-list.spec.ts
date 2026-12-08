@@ -24,6 +24,11 @@ describe('AchievementsLatest', () => {
     expect(rows[1]!.querySelector('.count')).toBeNull();
   });
 
+  it('hides the count on a repeatable earned only once', async () => {
+    const el = await render([{ ...SAMPLE_LATEST[0]!, count: 1 }]);
+    expect(el.querySelector('.count')).toBeNull();
+  });
+
   it('says so when there is nothing yet', async () => {
     const el = await render([]);
     expect(el.querySelector('.row')).toBeNull();

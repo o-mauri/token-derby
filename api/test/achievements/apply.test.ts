@@ -15,13 +15,16 @@ async function seedHorse(): Promise<{ user_id: string; stable_horse_id: string }
 }
 
 describe('applyGrants', () => {
-  it('pays xp × count to the horse', async () => {
+  it('pays a repeatable\'s xp once, the first time it is earned', async () => {
     const { user_id, stable_horse_id } = await seedHorse();
     const landed = await applyGrants({
       user_id, stable_horse_id, grants: { bridesmaid: 3 }, at: AT, pay_xp: true,
     });
     expect(landed).toEqual(['bridesmaid']);
-    expect((await getStableHorse(user_id, stable_horse_id))?.xp).toBe(30);
+    expect((await getStableHorse(user_id, stable_horse_id))?.xp).toBe(10);
+    expect(await applyGrants({ user_id, stable_horse_id, grants: { bridesmaid: 1 }, at: AT, pay_xp: true })).toEqual(['bridesmaid']);
+    expect((await listAchievementGrants(user_id))[0]?.count).toBe(4);
+    expect((await getStableHorse(user_id, stable_horse_id))?.xp).toBe(10);
   });
 
   it('pays nothing when pay_xp is false', async () => {

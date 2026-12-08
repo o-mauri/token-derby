@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { AchievementBadge } from '../achievement-badge/achievement-badge';
 import type { LatestItem } from './models';
 
-/** The few achievements you earned most recently: badge, name, kind, date and ×N for repeatables. */
+/** The few achievements you earned most recently: badge, name, kind, date and ×N once a repeatable is earned twice. */
 @Component({
   selector: 'td-achievements-latest',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -15,7 +15,7 @@ import type { LatestItem } from './models';
             <td-achievement-badge [scene]="a.scene" [ring]="a.ring" [tier]="a.tier" size="2.6rem" />
             <span class="text"><span class="name">{{ a.name }}</span><span class="kind">{{ a.kind }}</span></span>
             <span class="when">
-              @if (a.repeatable) { <span class="count">×{{ a.count }}</span> }
+              @if (a.repeatable && a.count > 1) { <span class="count">×{{ a.count }}</span> }
               <span class="date">{{ a.date }}</span>
             </span>
           </li>

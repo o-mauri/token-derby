@@ -75,8 +75,15 @@ describe('results', () => {
     expect(run('wooden-spoon', ctx(five.slice(0, 4), 4))).toBe(0);
   });
   it('last-to-first', () => {
-    expect(run('last-to-first', ctx([horse(1, 9, { was_in_last: true }), horse(2, 1)], 1))).toBe(1);
+    // 10% of the 10h race is 1h in last place.
+    const hour = 3_600_000;
+    expect(run('last-to-first', ctx([horse(1, 9, { last_place_ms: hour }), horse(2, 1)], 1))).toBe(1);
+    expect(run('last-to-first', ctx([horse(1, 9, { last_place_ms: hour - 1, was_in_last: true }), horse(2, 1)], 1))).toBe(0);
     expect(run('last-to-first', ctx([horse(1, 9), horse(2, 1)], 1))).toBe(0);
+    expect(run('last-to-first', ctx([horse(1, 9), horse(2, 1, { last_place_ms: hour })], 2))).toBe(0);
+    // An early finish shortens the race the share is taken from.
+    const short = race({ ended_at: '2026-03-02T14:00:00Z' });
+    expect(run('last-to-first', ctx([horse(1, 9, { last_place_ms: hour / 2 }), horse(2, 1)], 1, { race: short }))).toBe(1);
   });
   it('wire-to-wire', () => {
     expect(run('wire-to-wire', ctx([horse(1, 9, { led_since_warmup: true }), horse(2, 1)], 1))).toBe(1);

@@ -24,6 +24,7 @@ export type AchievementState = {
   led_since_warmup: boolean | undefined;
   last_took_lead_at: number | undefined;
   rank_at_half: number | undefined;
+  last_place_ms: number;
 };
 
 export type EvaluateInput = {
@@ -161,7 +162,10 @@ export function evaluateAchievements(inp: EvaluateInput): EvaluateOutput {
 
   // Comeback! — was-in-last + currently in top half. Solo race excluded.
   if (inp.total_horses >= 2) {
-    if (inp.new_rank === inp.total_horses) next.was_in_last = true;
+    if (inp.new_rank === inp.total_horses) {
+      next.was_in_last = true;
+      next.last_place_ms = (inp.prev.last_place_ms ?? 0) + dt;
+    }
     const topHalf = Math.ceil(inp.total_horses / 2);
     if (next.was_in_last && !next.comeback_awarded && inp.new_rank <= topHalf) {
       const event: RecentEvent = { at: inp.now_ms, name: 'Comeback!', xp: MIDRACE_XP.comeback };

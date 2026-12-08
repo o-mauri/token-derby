@@ -28,6 +28,7 @@ function emptyState(): AchievementState {
     led_since_warmup: undefined,
     last_took_lead_at: undefined,
     rank_at_half: undefined,
+    last_place_ms: 0,
   };
 }
 
@@ -315,6 +316,14 @@ describe('evaluateAchievements — Comeback!', () => {
       total_horses: 4,
     }));
     expect(result.next.was_in_last).toBe(true);
+  });
+
+  it('adds the beat to last_place_ms only while in last place', () => {
+    const prev = { ...emptyState(), last_place_ms: 1000 };
+    const beat = (new_rank: number) => evaluateAchievements(input({ prev, new_rank, total_horses: 4 })).next.last_place_ms;
+    const dt = input({ prev }).now_ms - input({ prev }).last_heartbeat_at_ms;
+    expect(beat(4)).toBe(1000 + dt);
+    expect(beat(3)).toBe(1000);
   });
 
   it('fires when was_in_last and new_rank is in the top half (4-horse race: top half = ranks 1-2)', () => {

@@ -63,7 +63,7 @@ describe('achievementsModel', () => {
     }));
     const secret = m.sections.find((s) => s.id === 'secret')!.items;
     expect(secret).toHaveLength(6);
-    expect(secret[0]).toMatchObject({ name: 'Fixture Secret', description: 'Preview only', xpLabel: '+5 XP each', scene: 'secret-1', locked: false });
+    expect(secret[0]).toMatchObject({ name: 'Fixture Secret', description: 'Preview only', xpLabel: '+5 XP', scene: 'secret-1', locked: false });
     expect(secret[1]).toMatchObject({ name: '???', description: 'Keep racing to find it', xpLabel: '+? XP', scene: 'question', locked: true, note: null });
   });
 

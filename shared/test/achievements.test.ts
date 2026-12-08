@@ -79,7 +79,7 @@ describe('registry', () => {
 });
 
 describe('trigger and backfill table', () => {
-  const NOT_BACKFILLED = ['marathon', 'charge', 'wire-to-wire', 'snatched-it', 'secret-2'];
+  const NOT_BACKFILLED = ['marathon', 'charge', 'wire-to-wire', 'snatched-it', 'secret-2', 'last-to-first'];
   const LEAGUE_ROLLOVER = ['top-flight', 'division-champion', 'ultimate-champion', 'promoted', 'great-escape', 'yo-yo'];
   const HAT_GAINED = ['hats-1', 'hats-5', 'hats-10', 'hats-25', 'hats-50', 'rare-find', 'epic-find', 'legendary-find'];
 

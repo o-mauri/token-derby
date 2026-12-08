@@ -18,7 +18,7 @@ const emptyState: AchievementState = {
   last_gap_in_1st: undefined, last_pulled_away_at: undefined,
   recent_events: [],
   marathon_streak_ms: 0, marathon_awards: 0, charge_awards: 0, stampede_awards: 0, pulled_away_awards: 0,
-  led_since_warmup: undefined, last_took_lead_at: undefined, rank_at_half: undefined,
+  led_since_warmup: undefined, last_took_lead_at: undefined, rank_at_half: undefined, last_place_ms: 0,
 };
 
 function makeHorse(overrides: Partial<Horse> = {}): Horse {

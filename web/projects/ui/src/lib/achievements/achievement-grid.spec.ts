@@ -45,4 +45,10 @@ describe('AchievementGrid', () => {
     expect(text(secret!.querySelector('.desc'))).toBe('Keep racing to find it');
     expect(secret!.querySelector('.note, .date, .bar')).toBeNull();
   });
+
+  it('hides the count on a repeatable earned only once', async () => {
+    const once = SAMPLE_GRID.map((i) => (i.id === 'stampede' ? { ...i, count: 1 } : i));
+    const el = await render(once);
+    expect(el.querySelector('.item .count')).toBeNull();
+  });
 });

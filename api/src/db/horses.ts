@@ -65,6 +65,7 @@ export async function updateHorseHeartbeat(
     ':cha': state.charge_awards,
     ':sta': state.stampede_awards,
     ':pwaw': state.pulled_away_awards,
+    ':lpm': state.last_place_ms ?? 0,
   };
   const setParts = [
     'current_tokens = :t', 'last_heartbeat = :h', 'live_xp = :lx',
@@ -74,7 +75,7 @@ export async function updateHorseHeartbeat(
     'was_in_last = :wil', 'comeback_awarded = :ca',
     'recent_events = :re',
     'marathon_streak_ms = :mst', 'marathon_awards = :ma', 'charge_awards = :cha',
-    'stampede_awards = :sta', 'pulled_away_awards = :pwaw',
+    'stampede_awards = :sta', 'pulled_away_awards = :pwaw', 'last_place_ms = :lpm',
   ];
   const removeParts: string[] = [];
 
@@ -207,6 +208,7 @@ export type HorseHeartbeatRecord = {
   led_since_warmup: boolean | undefined;
   last_took_lead_at: number | undefined;
   rank_at_half: number | undefined;
+  last_place_ms: number;
 };
 
 export async function getHorseForHeartbeat(
@@ -249,6 +251,7 @@ export async function getHorseForHeartbeat(
     led_since_warmup: Item.led_since_warmup == null ? undefined : Boolean(Item.led_since_warmup),
     last_took_lead_at: Item.last_took_lead_at == null ? undefined : Number(Item.last_took_lead_at),
     rank_at_half: Item.rank_at_half == null ? undefined : Number(Item.rank_at_half),
+    last_place_ms: Number(Item.last_place_ms ?? 0),
   };
 }
 
@@ -383,6 +386,7 @@ export async function applyHeartbeatDelta(input: ApplyHeartbeatDeltaInput): Prom
     ':cha': state.charge_awards,
     ':sta': state.stampede_awards,
     ':pwaw': state.pulled_away_awards,
+    ':lpm': state.last_place_ms ?? 0,
   };
   const setParts = [
     'last_seq = :seq', 'last_heartbeat = :h', 'live_xp = :lx',
@@ -392,7 +396,7 @@ export async function applyHeartbeatDelta(input: ApplyHeartbeatDeltaInput): Prom
     'was_in_last = :wil', 'comeback_awarded = :ca',
     'recent_events = :re',
     'marathon_streak_ms = :mst', 'marathon_awards = :ma', 'charge_awards = :cha',
-    'stampede_awards = :sta', 'pulled_away_awards = :pwaw',
+    'stampede_awards = :sta', 'pulled_away_awards = :pwaw', 'last_place_ms = :lpm',
   ];
   const removeParts: string[] = [];
   const addParts = ['current_tokens :applied', 'scored_tokens :sapplied'];

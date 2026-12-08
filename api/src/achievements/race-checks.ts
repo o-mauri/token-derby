@@ -7,6 +7,10 @@ const MAX_RACE_DAYS = 400;
 
 const won = (c: RaceFinishCtx) => c.me.rank === 1;
 const last = (c: RaceFinishCtx) => c.me.rank === c.field.length;
+// Last to First: at least this share of the race spent in last place.
+const LAST_TO_FIRST_SHARE = 0.1;
+const raceMs = (c: RaceFinishCtx) =>
+  Date.parse(c.race.ended_at ?? c.race.end_time) - Date.parse(c.race.start_time);
 const byRank = (c: RaceFinishCtx, rank: number): FinishedHorse | undefined =>
   c.field.find(h => h.rank === rank);
 const startMs = (c: RaceFinishCtx) => Date.parse(c.race.start_time);
@@ -57,7 +61,7 @@ const RESULTS = {
     return flag(won(c) && r !== null && r.w < 1.01 * r.s);
   },
   'wire-to-wire': c => flag(won(c) && Boolean(c.me.led_since_warmup)),
-  'last-to-first': c => flag(won(c) && Boolean(c.me.was_in_last)),
+  'last-to-first': c => flag(won(c) && (c.me.last_place_ms ?? 0) >= LAST_TO_FIRST_SHARE * raceMs(c)),
   runaway: c => {
     const r = winnerAndSecond(c);
     return flag(won(c) && r !== null && r.w > 0 && r.w >= 2 * r.s);

@@ -41,7 +41,7 @@ export function achievementsModel(res: GetAchievementsResponse): AchievementsMod
       repeatable: def.repeatable,
       name: hidden ? '???' : (found?.name ?? def.name ?? def.id),
       description: hidden ? 'Keep racing to find it' : (found?.description ?? def.description ?? ''),
-      xpLabel: hidden ? '+? XP' : `+${def.xp} XP${def.repeatable ? ' each' : ''}`,
+      xpLabel: hidden ? '+? XP' : `+${def.xp} XP${def.repeatable && def.paid_in_race ? ' each' : ''}`,
       dateLabel: grant ? `${def.repeatable ? 'last ' : ''}${day(grant.last_at)}` : null,
       progressPct: !grant && target && def.family ? Math.min(99, Math.floor((res.progress[def.family] / target) * 100)) : null,
       note: !grant && !target && !hidden ? 'Not yet earned' : null,

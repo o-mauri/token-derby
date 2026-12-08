@@ -182,6 +182,7 @@ export const handler: ApiHandler = async (event) => {
         led_since_warmup: horse.led_since_warmup,
         last_took_lead_at: horse.last_took_lead_at,
         rank_at_half: horse.rank_at_half,
+        last_place_ms: horse.last_place_ms,
       },
       now_ms: now.getTime(),
       last_heartbeat_at_ms: lastHeartbeatMs,
@@ -258,6 +259,7 @@ export const handler: ApiHandler = async (event) => {
               led_since_warmup: evalResult.next.led_since_warmup,
               last_took_lead_at: evalResult.next.last_took_lead_at,
               rank_at_half: evalResult.next.rank_at_half,
+              last_place_ms: evalResult.next.last_place_ms,
             }
           : h,
       );

@@ -30,7 +30,7 @@ export type LatestItem = {
   /** "Races · legendary", "In-race", "Race result", … */
   readonly kind: string;
   readonly date: string;
-  /** Times earned; shown as ×N for repeatables. */
+  /** Times earned; shown as ×N on repeatables from ×2. */
   readonly count: number;
   readonly repeatable: boolean;
 };

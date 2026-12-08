@@ -16,7 +16,7 @@ import type { BadgeItem } from './models';
           @if (ladder() && !first) { <span class="conn" aria-hidden="true"></span> }
           <span class="coin">
             <td-achievement-badge [scene]="b.scene" [ring]="b.ring" [tier]="b.tier" [locked]="b.locked" size="var(--badge)" />
-            @if (!b.locked && b.repeatable) { <span class="count">×{{ b.count }}</span> }
+            @if (!b.locked && b.repeatable && b.count > 1) { <span class="count">×{{ b.count }}</span> }
           </span>
           <span class="name">{{ b.name }}</span>
           <span class="desc">{{ b.description }}</span>

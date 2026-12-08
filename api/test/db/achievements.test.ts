@@ -8,7 +8,7 @@ import { setHorseAchievementsApplied } from '../../src/db/horses.js';
 describe('achievement grants', () => {
   it('one-off grant lands once', async () => {
     const u = `u-${randomUUID()}`;
-    expect(await grantAchievement(u, 'races-1', 1, '2026-11-01T00:00:00.000Z')).toBe(true);
+    expect(await grantAchievement(u, 'races-1', 1, '2026-11-01T00:00:00.000Z')).toBe('first');
     expect(await grantAchievement(u, 'races-1', 1, '2026-11-02T00:00:00.000Z')).toBe(false);
     const grants = await listAchievementGrants(u);
     expect(grants).toEqual([{ id: 'races-1', count: 1, first_at: '2026-11-01T00:00:00.000Z', last_at: '2026-11-01T00:00:00.000Z' }]);
@@ -16,8 +16,8 @@ describe('achievement grants', () => {
 
   it('repeatable grant accumulates count and keeps first_at', async () => {
     const u = `u-${randomUUID()}`;
-    await grantAchievement(u, 'racer', 2, '2026-11-01T00:00:00.000Z', 'r1');
-    await grantAchievement(u, 'racer', 3, '2026-11-05T00:00:00.000Z', 'r2');
+    expect(await grantAchievement(u, 'racer', 2, '2026-11-01T00:00:00.000Z', 'r1')).toBe('first');
+    expect(await grantAchievement(u, 'racer', 3, '2026-11-05T00:00:00.000Z', 'r2')).toBe('again');
     const [g] = await listAchievementGrants(u);
     expect(g).toMatchObject({ id: 'racer', count: 5, first_at: '2026-11-01T00:00:00.000Z', last_at: '2026-11-05T00:00:00.000Z' });
   });

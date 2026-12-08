@@ -84,6 +84,7 @@ export type Horse = {
   led_since_warmup?: boolean;
   last_took_lead_at?: number;
   rank_at_half?: number;
+  last_place_ms?: number;     // live time spent in last place, after warm-up
   recent_events?: RecentEvent[];
   equipped_hat?: CollectedHat;        // snapshot from stable horse at join time
   // Scored distance — raw tokens passed through the scoring multiplier chain.

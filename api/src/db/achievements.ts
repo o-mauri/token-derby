@@ -61,14 +61,15 @@ export async function updateAchStats(user_id: string, fn: (s: AchStats) => AchSt
   throw new Error(`updateAchStats: version conflict persisted after ${MAX_STATS_ATTEMPTS} attempts`);
 }
 
-// One-offs return false if already held; repeatables accumulate count.
+// 'first' when the user had none before, 'again' when a repeatable's count grew,
+// false when a one-off is already held.
 export async function grantAchievement(
   user_id: string,
   id: AchievementId,
   count: number,
   at: string,
   race_id?: string,
-): Promise<boolean> {
+): Promise<'first' | 'again' | false> {
   const key = achievementKey(user_id, id);
   if (!achievementById(id).repeatable) {
     try {
@@ -77,20 +78,21 @@ export async function grantAchievement(
         Item: { ...key, id, count, first_at: at, last_at: at },
         ConditionExpression: 'attribute_not_exists(pk)',
       }));
-      return true;
+      return 'first';
     } catch (e: any) {
       if (isConditionFailure(e)) return false;
       throw e;
     }
   }
-  await ddb.send(new UpdateCommand({
+  const res = await ddb.send(new UpdateCommand({
     TableName: TABLE,
     Key: key,
+    ReturnValues: 'UPDATED_OLD',
     UpdateExpression: `SET last_at = :at, first_at = if_not_exists(first_at, :at), id = :id${race_id ? ', last_race_id = :r' : ''} ADD #c :n`,
     ExpressionAttributeNames: { '#c': 'count' },
     ExpressionAttributeValues: { ':at': at, ':id': id, ':n': count, ...(race_id ? { ':r': race_id } : {}) },
   }));
-  return true;
+  return res.Attributes?.count ? 'again' : 'first';
 }
 
 export async function listAchievementGrants(user_id: string): Promise<AchievementGrant[]> {
