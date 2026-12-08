@@ -11,6 +11,7 @@ import { getAchStats, listAchievementGrants } from '../../src/db/achievements.js
 import { backfillAchievements } from '../../scripts/backfill-achievements.js';
 import { putHorseForTest } from '../helpers/horse-seed.js';
 import { putLeague } from '../../src/db/leagues.js';
+import { putSeasonResultIfAbsent } from '../../src/db/league-results.js';
 import { ensureStanding, listSeasonStandings } from '../../src/db/league-standings.js';
 import { achievementById, HATS, type League } from '@token-derby/shared';
 
@@ -117,10 +118,10 @@ describe('backfillAchievements', () => {
 
     await backfillAchievements({ apply: true, org_ids: [org] });
     expect((await getAchStats(a.user_id)).win_streak).toBe(3);
-    expect((await listAchievementGrants(a.user_id)).map((g) => g.id)).not.toContain('hat-trick');
+    expect((await listAchievementGrants(a.user_id)).map((g) => g.id)).toContain('hat-trick');
   });
 
-  it('grants only the five career families, with full stats', async () => {
+  it('grants every backfillable achievement outside in-race, with full stats', async () => {
     const org = `org-${randomUUID()}`;
     const [a, b, c, d, e] = (await jockeys(5)) as [Jockey, Jockey, Jockey, Jockey, Jockey];
     // a wins three in a row, b is 2nd each time, e is last of five.
@@ -134,44 +135,58 @@ describe('backfillAchievements', () => {
     const res = await backfillAchievements({ apply: true, org_ids: [org] });
     expect(res.failures).toEqual([]);
     const ids = (await listAchievementGrants(a.user_id)).map((g) => g.id);
-    expect(ids).toEqual(expect.arrayContaining(['races-1', 'wins-1', 'podiums-1', 'hats-1']));
-    for (const id of ['hat-trick', 'early-bird', 'weekend-warrior', 'rare-find']) expect(ids).not.toContain(id);
-    const bIds = (await listAchievementGrants(b.user_id)).map((g) => g.id);
-    expect(bIds).not.toContain('bridesmaid');
-    expect(bIds).not.toContain('secret-5');
-    expect((await listAchievementGrants(e.user_id)).map((g) => g.id)).not.toContain('wooden-spoon');
+    expect(ids).toEqual(expect.arrayContaining(['races-1', 'wins-1', 'podiums-1', 'hats-1', 'hat-trick']));
+    expect((await listAchievementGrants(b.user_id)).find((g) => g.id === 'bridesmaid')?.count).toBe(3);
+    expect((await listAchievementGrants(e.user_id)).map((g) => g.id)).toContain('wooden-spoon');
     for (const j of [a, b, c, d, e]) {
-      for (const g of await listAchievementGrants(j.user_id)) expect(achievementById(g.id).family, g.id).toBeDefined();
+      for (const g of await listAchievementGrants(j.user_id)) {
+        const def = achievementById(g.id);
+        expect(def.backfill && def.section !== 'in-race', g.id).toBe(true);
+      }
     }
     expect(await getAchStats(a.user_id)).toMatchObject({ races: 3, wins: 3, podiums: 3, tokens: 15000, win_streak: 3, podium_streak: 3 });
     expect(await getAchStats(b.user_id)).toMatchObject({ races: 3, wins: 0, podiums: 3, nemesis_user_id: a.user_id, nemesis_run: 3 });
     expect((await getStableHorse(a.user_id, a.stable_horse_id))?.xp).toBe(0);
   });
 
-  it('league fixtures count in stats but grant no league achievements', async () => {
+  it('replays league fixtures and finished seasons without touching standings', async () => {
     const org = `org-${randomUUID()}`;
     const [a, b, c] = (await jockeys(3)) as [Jockey, Jockey, Jockey];
     const league: League = {
       org_id: org, divisions: [{ name: 'Div 1', cap: 2 }, { name: 'Div 2', cap: 10 }], boundaries: [1],
       races_per_season: 1, weekdays: [1], start_local: '09:00', end_local: '17:00', tz: 'UTC',
-      current_season: 1, status: 'active', created_at: 'c', creator_user_id: 'x', creator_user_name: 'x',
+      current_season: 2, status: 'active', created_at: 'c', creator_user_id: 'x', creator_user_name: 'x',
     };
     await putLeague(league);
     for (const [j, division] of [[a, 2], [b, 1], [c, 1]] as const) {
       await ensureStanding({
         org_id: org, season: 1, division, stable_horse_id: j.stable_horse_id, horse_name: 'H',
-        user_id: j.user_id, user_name: 'U', points: 0, season_tokens: 0, entered_at: 'e',
-      });
+        user_id: j.user_id, user_name: 'U', points: 0, season_tokens: 0, entered_at: 'e', scored_rounds: [1],
+      } as Parameters<typeof ensureStanding>[0]);
     }
     // 2nd overall, but 1st in division 2 on the final round.
     await seedFinished(org, at(0), [b, a, c], { league_id: org, league_season: 1, league_round: 1 });
+    await putSeasonResultIfAbsent({
+      org_id: org, season: 1, champion: null, promoted: [a.stable_horse_id], relegated: [c.stable_horse_id],
+      division_champions: [
+        { division: 1, name: 'Div 1', stable_horse_id: b.stable_horse_id, horse_name: 'H' },
+        { division: 2, name: 'Div 2', stable_horse_id: a.stable_horse_id, horse_name: 'H' },
+      ],
+      division_names: ['Div 1', 'Div 2'], finished_at: at(10),
+    });
 
-    await backfillAchievements({ apply: true, org_ids: [org] });
+    const res = await backfillAchievements({ apply: true, org_ids: [org] });
+    expect(res.failures).toEqual([]);
     const ids = (await listAchievementGrants(a.user_id)).map((g) => g.id);
-    expect(ids).toContain('races-1');
-    for (const id of ['league-debut', 'swan-song', 'top-flight', 'division-champion']) expect(ids).not.toContain(id);
+    expect(ids).toEqual(expect.arrayContaining(['races-1', 'league-debut', 'swan-song', 'division-champion', 'promoted', 'top-flight']));
+    expect((await listAchievementGrants(b.user_id)).map((g) => g.id)).toContain('ultimate-champion');
     expect((await getAchStats(a.user_id)).league_fixtures).toBe(1);
     expect((await listSeasonStandings(org, 1)).every((s) => s.points === 0)).toBe(true);
+
+    // Rebuilding again leaves the same rows, not doubled counts.
+    const before = await listAchievementGrants(a.user_id);
+    await backfillAchievements({ apply: true, org_ids: [org] });
+    expect(await listAchievementGrants(a.user_id)).toEqual(before);
   });
 
   describe('failures', () => {

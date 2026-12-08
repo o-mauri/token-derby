@@ -1,5 +1,5 @@
-// One-off: rebuild every jockey's career-family achievements (races, wins, podiums,
-// tokens, hats) from stored race history and current hats. Never pays XP. Dry run unless --apply.
+// One-off: rebuild every jockey's achievements from stored race history, league seasons and
+// current hats. In-race ones are skipped. Never pays XP. Dry run unless --apply.
 // AWS_PROFILE=personal AWS_REGION=eu-west-2 npx tsx api/scripts/backfill-achievements.ts [--apply]
 import { pathToFileURL } from 'node:url';
 import { ScanCommand } from '@aws-sdk/lib-dynamodb';
@@ -12,7 +12,11 @@ import {
 import { deleteAllAchievements, listAchievementGrants, resetAchStats } from '../src/db/achievements.js';
 import { recordRaceAchievements } from '../src/achievements/on-race-finish.js';
 import { recordHatAchievements } from '../src/achievements/hat-checks.js';
+import { leagueGrantsByUser, loadRolloverCtx, recordLeagueAchievements, type RolloverCtx } from '../src/achievements/league-checks.js';
 import type { FinishedHorse } from '../src/achievements/context.js';
+import { getLeague } from '../src/db/leagues.js';
+import { listSeasonStandingRounds } from '../src/db/league-standings.js';
+import { rankLeagueDivisions, type FinishedHorse as LeagueHorse, type LeagueRaceResult } from '../src/lib/score-league-race.js';
 
 type Row = Record<string, any>;
 
@@ -27,8 +31,23 @@ export type BackfillOpts = {
   org_ids?: string[];
 };
 
-// Only the five career families are backfilled; everything else starts at launch.
-const familyOnly = (id: AchievementId) => achievementById(id).family !== undefined;
+// In-race achievements need live heartbeat history, so they start at launch.
+const backfillable = (id: AchievementId) => {
+  const a = achievementById(id);
+  return a.backfill && a.section !== 'in-race';
+};
+
+type StandingRounds = Awaited<ReturnType<typeof listSeasonStandingRounds>>;
+
+// A league race's per-division finishing order, from the standing rows that scored its round.
+function raceDivisions(race: Race, ranked: (FinishedHorse & { final_tokens: number })[], standings: StandingRounds): LeagueRaceResult['divisions'] {
+  const divOf = new Map<string, number>();
+  for (const s of standings) if (s.scored_rounds.includes(race.league_round!)) divOf.set(s.stable_horse_id, s.division);
+  return rankLeagueDivisions(ranked.flatMap((h) => {
+    const division = h.stable_horse_id ? divOf.get(h.stable_horse_id) : undefined;
+    return division === undefined ? [] : [{ h: h as LeagueHorse & { stable_horse_id: string }, division }];
+  }));
+}
 
 async function scanAll(): Promise<Row[]> {
   const out: Row[] = [];
@@ -80,7 +99,29 @@ export async function backfillAchievements(opts: BackfillOpts): Promise<Backfill
   }
   races.sort((a, b) => a.at.getTime() - b.at.getTime());
 
-  console.log(`users: ${users.size}  valid races: ${races.length}`);
+  // Finished league seasons, oldest first, and each league race's division order.
+  const seasons: RolloverCtx[] = [];
+  const standingsBySeason = new Map<string, StandingRounds>();
+  const leagueIds = new Set(races.flatMap(({ race }) => (race.league_id ? [race.league_id] : [])));
+  for (const org_id of leagueIds) {
+    const league = await getLeague(org_id);
+    if (!league) continue;
+    for (let season = 1; season < league.current_season; season++) {
+      const ctx = await loadRolloverCtx(league, season);
+      if (!ctx) continue;
+      seasons.push(ctx);
+      for (const uid of leagueGrantsByUser(ctx).keys()) users.add(uid);
+    }
+  }
+  seasons.sort((a, b) => a.result.finished_at.localeCompare(b.result.finished_at));
+  const divisionsFor = async (race: Race, ranked: (FinishedHorse & { final_tokens: number })[]) => {
+    if (!race.league_id || race.league_season === undefined || race.league_round === undefined) return undefined;
+    const key = `${race.league_id}#${race.league_season}`;
+    if (!standingsBySeason.has(key)) standingsBySeason.set(key, await listSeasonStandingRounds(race.league_id, race.league_season));
+    return raceDivisions(race, ranked, standingsBySeason.get(key)!);
+  };
+
+  console.log(`users: ${users.size}  valid races: ${races.length}  finished league seasons: ${seasons.length}`);
   if (!opts.apply) {
     console.log('dry run: nothing written (pass --apply to rebuild)');
     return { users: users.size, grants: 0, failures: [] };
@@ -95,11 +136,17 @@ export async function backfillAchievements(opts: BackfillOpts): Promise<Backfill
     failures.push({ source, user_id, error: e instanceof Error ? e.message : String(e) });
   for (const { race, ranked, at } of races) {
     await recordRaceAchievements(race, ranked, at, {
-      pay_xp: false, rebuild: true, grantFilter: familyOnly, onError: failed(`race ${race.race_id}`),
+      pay_xp: false, rebuild: true, grantFilter: backfillable, onError: failed(`race ${race.race_id}`),
+      league_divisions: await divisionsFor(race, ranked),
+    });
+  }
+  for (const ctx of seasons) {
+    await recordLeagueAchievements(ctx, {
+      pay_xp: false, rebuild: true, onError: failed(`league ${ctx.result.org_id} season ${ctx.result.season}`),
     });
   }
   for (const uid of users) {
-    await recordHatAchievements(uid, null, { pay_xp: false, grantFilter: familyOnly }).catch((e) => failed('hats')(uid, e));
+    await recordHatAchievements(uid, null, { pay_xp: false, grantFilter: backfillable }).catch((e) => failed('hats')(uid, e));
   }
 
   let grants = 0;

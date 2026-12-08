@@ -93,13 +93,13 @@ until the flag-on deploy has finished. Anything finalised between the backfill
 and the flag going on is recorded by neither: the backfill has already scanned,
 and the live path is still off.
 
-The backfill fills in only the five career families (races, wins, podiums,
-tokens from race history; hats from the current stable). Everything else, in-race,
-race results, other career one-offs, league and secrets, starts at launch. It
-deletes every achievement first, replays valid races in finish order so the
-stats behind the families and the live progress bars are rebuilt, and pays no
-XP. It exits non-zero and lists each failed race or hat rebuild with its user;
-re-run it (before the flag is on) to repair them.
+The backfill grants every achievement marked `backfill` except the in-race
+section, which needs live heartbeat history and starts at launch. It deletes
+every achievement first, replays valid races in finish order (league races with
+their division order), then each finished league season's rollover, then hats
+from the current stable. That rebuilds the stats behind the live progress bars,
+and it pays no XP. It exits non-zero and lists each failed race, season or hat
+rebuild with its user; re-run it (before the flag is on) to repair them.
 
 Don't re-run it once the flag is on. It deletes everything first, including all
 the non-family achievements earned live since launch, which it never rebuilds. It
