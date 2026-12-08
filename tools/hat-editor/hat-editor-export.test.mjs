@@ -140,9 +140,9 @@ describe('ORIGINAL_HATS (editor catalog copy)', () => {
     }
   });
 
-  it("matches shared/src/hats.ts's count of 46", () => {
+  it("matches shared/src/hats.ts's count of 50", () => {
     const sharedHatCount = sharedHats.match(/^\s*\{ id: /gm)?.length ?? 0;
-    expect(sharedHatCount).toBe(46);
+    expect(sharedHatCount).toBe(50);
     expect(originalHats.length).toBe(sharedHatCount);
   });
 });
