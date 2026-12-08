@@ -11,6 +11,9 @@ import { NotFound, Page } from '@token-derby/ui';
       <td-not-found title="Page not found" [message]="message" backLabel="← Home" (back)="router.navigate(['/'])" />
     </td-page>
   `,
+  styles: `
+    :host { flex: 1; display: flex; flex-direction: column; }
+  `,
 })
 export class NotFoundPage {
   protected readonly router = inject(Router);
