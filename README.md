@@ -113,6 +113,13 @@ time.
 of every user found in those orgs, but replays only those orgs' races,
 so their achievements from anywhere else are lost.
 
+### Trophy room
+
+Winning a league race, a division race or a season title earns a trophy. Your
+Paddock shows the newest five and links to `/paddock/trophies`, where every trophy
+sits on a shelf (titles, race wins, division wins); hover or tap one for its
+details. The signed-in jockey reads them from `GET /api/jockey/me/trophies`.
+
 ### Trophies backfill
 
 Grants a trophy for every past league race (overall and division wins) and season

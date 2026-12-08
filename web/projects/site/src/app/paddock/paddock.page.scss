@@ -26,11 +26,13 @@
 .summary b { color: var(--td-highlight); font-weight: normal; font-size: var(--td-text-xl); }
 .summary .all { color: var(--td-highlight); }
 .latest { min-height: 0; overflow: hidden; }
-.ach-failed { height: 100%; display: grid; place-items: center; }
+.ach-failed, .tro-failed { height: 100%; display: grid; place-items: center; }
+.tro { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--td-space-3); }
+.counts { color: var(--td-text); }
+.summary .all { flex: none; margin-left: var(--td-space-3); white-space: nowrap; }
 
 .centre { height: 100%; min-height: 6rem; display: grid; place-items: center; align-content: center; gap: var(--td-space-4); }
-.failed p, .empty, .soon, .ach-failed { margin: 0; color: var(--td-text-muted); text-align: center; }
-.soon { height: 100%; display: grid; place-items: center; font-family: 'Bitcount Prop Single', var(--td-font-pixel); font-size: var(--td-text-lg); }
+.failed p, .empty, .ach-failed, .tro-failed { margin: 0; color: var(--td-text-muted); text-align: center; }
 
 .name { margin: 0; font-weight: normal; font-size: var(--td-text-xl); }
 .joined { margin: 0 0 var(--td-space-3); color: var(--td-text-muted); }

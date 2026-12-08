@@ -1,7 +1,7 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { GetAchievementsResponse, GetJockeyResponse, ListStableResponse } from '@token-derby/shared';
+import type { GetAchievementsResponse, GetJockeyResponse, GetTrophiesResponse, ListStableResponse } from '@token-derby/shared';
 import { WITH_SESSION } from '../session/session.interceptor';
 
 const withSession = () => ({ context: new HttpContext().set(WITH_SESSION, true) });
@@ -21,5 +21,9 @@ export class PaddockApi {
 
   achievements(): Promise<GetAchievementsResponse> {
     return firstValueFrom(this.http.get<GetAchievementsResponse>('/api/jockey/me/achievements', withSession()));
+  }
+
+  trophies(): Promise<GetTrophiesResponse> {
+    return firstValueFrom(this.http.get<GetTrophiesResponse>('/api/jockey/me/trophies', withSession()));
   }
 }

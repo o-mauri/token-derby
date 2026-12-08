@@ -3,7 +3,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import type { GetAchievementsResponse, GetJockeyResponse, StableHorse } from '@token-derby/shared';
+import type { GetAchievementsResponse, GetJockeyResponse, StableHorse, Trophy } from '@token-derby/shared';
 import { RESIZE_OBSERVER, apiErrors } from '@token-derby/ui';
 import { routes } from '../app.routes';
 import { MemoryStorage } from '../session/memory-storage';
@@ -32,6 +32,11 @@ const ACHIEVEMENTS: GetAchievementsResponse = {
   ],
 };
 
+const T = (kind: Trophy['kind'], division: number | null, at: string): Trophy => ({
+  kind, division, division_name: 'Premier', org_id: 'o1', org_name: 'Acme', season: 1, stable_horse_id: 'h1', horse_name: 'Gallopz', at,
+});
+const TROPHIES: Trophy[] = [T('race', null, '2026-11-20T00:00:00Z'), T('division', 1, '2026-11-19T00:00:00Z'), T('season', 1, '2026-11-18T00:00:00Z'), T('division', 2, '2026-11-17T00:00:00Z')];
+
 async function open(seed: Record<string, string> = SIGNED_IN) {
   TestBed.configureTestingModule({
     providers: [
@@ -49,10 +54,11 @@ async function open(seed: Record<string, string> = SIGNED_IN) {
   await settle();
   const el = () => harness.routeNativeElement as HTMLElement;
   const http = TestBed.inject(HttpTestingController);
-  const answer = async (horses: StableHorse[] = HORSES, achievements: GetAchievementsResponse = ACHIEVEMENTS) => {
+  const answer = async (horses: StableHorse[] = HORSES, achievements: GetAchievementsResponse = ACHIEVEMENTS, trophies: Trophy[] = TROPHIES) => {
     http.expectOne('/api/jockey/me').flush(JOCKEY);
     http.expectOne('/api/jockey/me/horses').flush({ horses });
     http.expectOne('/api/jockey/me/achievements').flush(achievements);
+    http.expectOne('/api/jockey/me/trophies').flush({ trophies });
     await settle();
   };
   const click = async (sel: string) => { el().querySelector<HTMLElement>(sel)!.click(); await settle(); };
@@ -72,6 +78,9 @@ describe('Paddock page', () => {
     await p.settle();
     expect(onlyLoader()).toBe(true);
     p.http.expectOne('/api/jockey/me/achievements').flush(ACHIEVEMENTS);
+    await p.settle();
+    expect(onlyLoader()).toBe(true);
+    p.http.expectOne('/api/jockey/me/trophies').flush({ trophies: TROPHIES });
     await p.settle();
     expect(p.el().querySelector('td-loader')).toBeNull();
   });
@@ -120,6 +129,7 @@ describe('Paddock page', () => {
     p.http.expectOne('/api/jockey/me').flush(JOCKEY);
     p.http.expectOne('/api/jockey/me/horses').flush({ code: 'INTERNAL', message: 'x' }, { status: 500, statusText: 'Err' });
     p.http.expectOne('/api/jockey/me/achievements').flush(ACHIEVEMENTS);
+    p.http.expectOne('/api/jockey/me/trophies').flush({ trophies: TROPHIES });
     await p.settle();
     expect(p.text('.career .failed')).toContain("Couldn't load your page.");
     await p.click('.career .failed button');
@@ -128,10 +138,40 @@ describe('Paddock page', () => {
     expect(p.el().querySelectorAll('.stable .horse').length).toBe(2);
   });
 
-  it('keeps Trophies as coming soon', async () => {
+  it('trophies panel counts, shows the newest and links to the page', async () => {
     const p = await open();
     await p.answer();
-    expect(p.text('td-panel.trophies')).toContain('Coming soon');
+    const panel = p.el().querySelector('td-panel.trophies')!;
+    expect(panel.textContent).not.toContain('Coming soon');
+    expect(panel.querySelector('a.frame')!.getAttribute('href')).toBe('/paddock/trophies');
+    expect(p.text('td-panel.trophies .counts')).toBe('1 title · 1 race win · 2 division wins');
+    expect(panel.querySelectorAll('td-trophies-latest li').length).toBe(4);
+  });
+
+  it('counts use singulars and plurals', async () => {
+    const p = await open();
+    await p.answer(HORSES, ACHIEVEMENTS, [T('division', 1, '2026-11-19T00:00:00Z'), T('season', 1, '2026-11-18T00:00:00Z'), T('season', 2, '2026-11-17T00:00:00Z')]);
+    expect(p.text('td-panel.trophies .counts')).toBe('2 titles · 0 race wins · 1 division win');
+  });
+
+  it('empty trophies state', async () => {
+    const p = await open();
+    await p.answer(HORSES, ACHIEVEMENTS, []);
+    expect(p.text('td-panel.trophies .empty')).toBe('No trophies yet. Win a league race!');
+    expect(p.el().querySelector('td-trophies-latest li')).toBeNull();
+  });
+
+  it('a failed trophies load leaves the rest of the page and says so in the panel', async () => {
+    const p = await open();
+    p.http.expectOne('/api/jockey/me').flush(JOCKEY);
+    p.http.expectOne('/api/jockey/me/horses').flush({ horses: HORSES });
+    p.http.expectOne('/api/jockey/me/achievements').flush(ACHIEVEMENTS);
+    p.http.expectOne('/api/jockey/me/trophies').flush({ code: 'INTERNAL', message: 'x' }, { status: 500, statusText: 'Err' });
+    await p.settle();
+    expect(p.el().querySelector('td-loader')).toBeNull();
+    expect(p.text('.career .name')).toBe('Omar');
+    expect(p.text('td-panel.trophies .tro-failed')).toBe("Couldn't load your trophies.");
+    expect(p.text('td-panel.achievements .summary .count')).toBe('7 / 65');
   });
 
   it('panel lists latest 5 and links to the page', async () => {
@@ -154,6 +194,7 @@ describe('Paddock page', () => {
     p.http.expectOne('/api/jockey/me').flush(JOCKEY);
     p.http.expectOne('/api/jockey/me/horses').flush({ horses: HORSES });
     p.http.expectOne('/api/jockey/me/achievements').flush({ code: 'INTERNAL', message: 'x' }, { status: 500, statusText: 'Err' });
+    p.http.expectOne('/api/jockey/me/trophies').flush({ trophies: TROPHIES });
     await p.settle();
     expect(p.el().querySelector('td-loader')).toBeNull();
     expect(p.el().querySelector('.career .failed')).toBeNull();
@@ -168,6 +209,7 @@ describe('Paddock page', () => {
     p.http.expectOne('/api/jockey/me').flush(JOCKEY);
     p.http.expectOne('/api/jockey/me/horses').flush({ horses: HORSES });
     p.http.expectOne('/api/jockey/me/achievements').flush({});
+    p.http.expectOne('/api/jockey/me/trophies').flush({ trophies: TROPHIES });
     await p.settle();
     expect(p.text('.career .name')).toBe('Omar');
     expect(p.text('td-panel.achievements .ach-failed')).toBe("Couldn't load your achievements.");
@@ -190,5 +232,6 @@ describe('Paddock page', () => {
     expect(p.el().querySelector('td-google-button a')?.getAttribute('href')).toBe('/api/auth/google/start?return_to=%2Fpaddock');
     p.http.expectNone('/api/jockey/me/horses');
     p.http.expectNone('/api/jockey/me/achievements');
+    p.http.expectNone('/api/jockey/me/trophies');
   });
 });

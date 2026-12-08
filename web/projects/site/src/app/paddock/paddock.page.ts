@@ -1,20 +1,20 @@
 import { SiteVersionSwitch } from '../version/version-switch';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import type { GetJockeyResponse, StableHorse } from '@token-derby/shared';
-import { AchievementsLatest, Button, Crumbs, GoogleButton, Horse, Loader, Panel, ThemePicker, compactTokens } from '@token-derby/ui';
+import type { GetJockeyResponse, StableHorse, Trophy } from '@token-derby/shared';
+import { AchievementsLatest, Button, Crumbs, GoogleButton, Horse, Loader, Panel, ThemePicker, TrophiesLatest, compactTokens } from '@token-derby/ui';
 import { Session } from '../session/session';
 import { PaddockApi } from './paddock-api';
 import { achievementsModel, type AchievementsModel } from './achievements-model';
-import { avgFinish, hatCollection, sortStable, totals, wornHat } from './paddock-model';
+import { avgFinish, hatCollection, sortStable, totals, trophyCounts, wornHat } from './paddock-model';
 
-type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; jockey: GetJockeyResponse; horses: StableHorse[]; achievements: AchievementsModel | null };
+type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; jockey: GetJockeyResponse; horses: StableHorse[]; achievements: AchievementsModel | null; trophies: Trophy[] | null };
 
-/** Your paddock: your career totals, your stable and your latest achievements, with Trophies to come. */
+/** Your paddock: your career totals, your stable and your latest trophies and achievements. */
 @Component({
   selector: 'site-paddock-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SiteVersionSwitch, RouterLink, AchievementsLatest, Button, Crumbs, GoogleButton, Horse, Loader, Panel, ThemePicker],
+  imports: [SiteVersionSwitch, RouterLink, AchievementsLatest, TrophiesLatest, Button, Crumbs, GoogleButton, Horse, Loader, Panel, ThemePicker],
   host: { 'data-page': 'paddock' },
   templateUrl: './paddock.page.html',
   styleUrl: './paddock.page.scss',
@@ -42,6 +42,7 @@ export class PaddockPage {
     return at ? `joined ${new Date(at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}` : '';
   });
 
+  protected readonly trophyCounts = trophyCounts;
   protected readonly worn = wornHat;
   protected readonly avg = avgFinish;
   protected readonly hats = hatCollection;
@@ -53,11 +54,12 @@ export class PaddockPage {
   protected reload(): void {
     const gen = ++this.generation;
     this.load.set({ status: 'loading' });
-    // Achievements failing only empties their panel; it never blocks the rest of the page.
+    // Achievements or trophies failing only empties their panel; it never blocks the rest of the page.
     const achievements = this.api.achievements().then(achievementsModel).catch(() => null);
-    Promise.all([this.api.jockey(), this.api.stable(), achievements]).then(
-      ([jockey, stable, achievements]) => {
-        if (gen === this.generation) this.load.set({ status: 'ready', jockey, horses: stable.horses, achievements });
+    const trophies = this.api.trophies().then((r) => { if (!Array.isArray(r.trophies)) throw new Error('bad trophies'); return r.trophies; }).catch(() => null);
+    Promise.all([this.api.jockey(), this.api.stable(), achievements, trophies]).then(
+      ([jockey, stable, achievements, trophies]) => {
+        if (gen === this.generation) this.load.set({ status: 'ready', jockey, horses: stable.horses, achievements, trophies });
       },
       () => { if (gen === this.generation) this.load.set({ status: 'error' }); },
     );

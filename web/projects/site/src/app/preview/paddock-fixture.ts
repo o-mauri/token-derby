@@ -1,4 +1,4 @@
-import type { AchievementId, GetAchievementsResponse, GetJockeyResponse, StableHorse } from '@token-derby/shared';
+import type { AchievementId, GetAchievementsResponse, GetJockeyResponse, GetTrophiesResponse, StableHorse, Trophy } from '@token-derby/shared';
 
 export const PREVIEW_JOCKEY: GetJockeyResponse = { user_id: 'u1', display_name: 'Omar', created_at: '2026-05-14T10:00:00Z' };
 
@@ -30,4 +30,23 @@ export function previewAchievements(empty: boolean): GetAchievementsResponse {
     progress: { races: 512, wins: 31, podiums: 61, tokens: 48_000_000, hats: 7 },
     hidden_secrets: 5,
   };
+}
+
+const DIVISIONS = ['Premier', 'Championship', 'League One', 'League Two'];
+
+/** A jockey with a few titles, 25 race wins and 45 division wins, newest first. */
+export function previewTrophies(empty: boolean): GetTrophiesResponse {
+  if (empty) return { trophies: [] };
+  const day = 86_400_000, now = Date.parse('2026-12-01T12:00:00Z');
+  const base = (i: number, kind: Trophy['kind'], division: number | null) => ({
+    kind, division, division_name: division ? DIVISIONS[division - 1]! : '', org_id: 'o1', org_name: 'Acme Racing',
+    season: 1 + Math.floor(i / 20), stable_horse_id: i % 3 ? 'h1' : 'h2', horse_name: i % 3 ? 'Gallopz' : 'Comet',
+    at: new Date(now - i * day * 2).toISOString(),
+  }) satisfies Trophy;
+  const trophies: Trophy[] = [
+    ...[1, 2, 3].map((i) => base(i * 20, 'season', Math.min(i, 3))),
+    ...Array.from({ length: 25 }, (_, i) => ({ ...base(i, 'race', null), round: 1 + (i % 12), race_id: `r${i}` })),
+    ...Array.from({ length: 45 }, (_, i) => ({ ...base(i + 1, 'division', 1 + (i % 4)), round: 1 + (i % 12), race_id: `d${i}` })),
+  ];
+  return { trophies: trophies.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) };
 }

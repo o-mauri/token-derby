@@ -107,7 +107,7 @@ const market: Route = {
   ],
 };
 
-// The paddock and its achievements page over a fake session (?signed=out for the sign-in prompt).
+// The paddock and its achievements and trophies pages over a fake session (?signed=out for the sign-in prompt).
 const paddock: Route = {
   path: 'preview-paddock',
   providers: [
@@ -119,6 +119,7 @@ const paddock: Route = {
   children: [
     { path: '', loadComponent: () => import('../paddock/paddock.page').then((m) => m.PaddockPage) },
     { path: 'achievements', loadComponent: () => import('../paddock/achievements.page').then((m) => m.AchievementsPage) },
+    { path: 'trophies', loadComponent: () => import('../paddock/trophies.page').then((m) => m.TrophiesPage) },
   ],
 };
 
