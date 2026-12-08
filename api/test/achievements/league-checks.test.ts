@@ -5,7 +5,7 @@ import type { League, LeagueSeasonResult, LeagueStanding } from '@token-derby/sh
 import { leagueGrantsByUser, recordLeagueAchievements, type RolloverCtx } from '../../src/achievements/league-checks.js';
 import type { FinishedHorse } from '../../src/achievements/context.js';
 import { putSeasonResultIfAbsent } from '../../src/db/league-results.js';
-import { listAchievementGrants } from '../../src/db/achievements.js';
+import { deleteAllAchievements, listAchievementGrants } from '../../src/db/achievements.js';
 import { getStableHorse } from '../../src/db/stable.js';
 import { rolloverDueLeague } from '../../src/lib/rollover-league.js';
 import { putLeague } from '../../src/db/leagues.js';
@@ -169,8 +169,11 @@ describe('recordLeagueAchievements', () => {
   it('rebuild grants despite markers', async () => {
     const { users, c } = await seeded();
     await recordLeagueAchievements(c, { pay_xp: false });
+    await deleteAllAchievements(users[0]!);
+    await recordLeagueAchievements(c, { pay_xp: false });
+    expect(await listAchievementGrants(users[0]!)).toEqual([]);
     await recordLeagueAchievements(c, { pay_xp: false, rebuild: true });
-    expect((await listAchievementGrants(users[0]!)).find((g) => g.id === 'division-champion')?.count).toBe(2);
+    expect((await listAchievementGrants(users[0]!)).find((g) => g.id === 'division-champion')?.count).toBe(1);
   });
 
   it('pay_xp false records without XP', async () => {
