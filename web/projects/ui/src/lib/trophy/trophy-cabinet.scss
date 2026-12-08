@@ -1,0 +1,31 @@
+// Plank woods and depth are part of the art, not the theme.
+:host {
+  /* stylelint-disable-next-line color-no-hex */
+  --wood: #6b3f1f;
+  /* stylelint-disable-next-line color-no-hex */
+  --wood-top: #8b5a2b;
+  --plank-edge: 10px;
+
+  display: grid;
+  gap: var(--td-space-7);
+}
+
+.shelf { display: grid; gap: var(--td-space-5); }
+h2 { margin: 0; padding-bottom: var(--td-space-1); border-bottom: var(--td-line) solid var(--td-border); color: var(--td-text-muted); font-weight: normal; font-size: var(--td-text-lg); letter-spacing: var(--td-tracking-wide); text-transform: uppercase; }
+
+.case { display: grid; gap: var(--td-space-6); }
+.plank { list-style: none; margin: 0; display: flex; align-items: flex-end; gap: var(--gap); padding: var(--pad) var(--pad) 0; min-height: 70px; border-bottom: var(--plank-edge) solid var(--wood-top); box-shadow: 0 4px 0 var(--wood); }
+.plank li { flex: none; display: flex; }
+
+.item { flex: none; display: grid; justify-items: center; padding: 0; background: none; border: 0; color: inherit; cursor: pointer; touch-action: manipulation; }
+.item:focus-visible { outline: var(--td-focus-width) dashed var(--td-highlight); outline-offset: var(--td-focus-offset); }
+
+.more { justify-self: center; padding: var(--td-space-2) var(--td-space-6); background: none; border: var(--td-line) solid var(--td-border); color: var(--td-text); font: inherit; font-size: var(--td-text-md); cursor: pointer; }
+.more:hover, .more:focus-visible { border-color: var(--td-highlight); color: var(--td-highlight); }
+
+// The tooltip lives in a CDK overlay; its pane lets the pointer through (see base.css).
+.tip { position: relative; display: grid; gap: var(--td-space-1); max-width: 260px; padding: var(--td-space-4) var(--td-space-5); background: var(--td-surface-raised); border: var(--td-line) solid var(--td-highlight); box-shadow: var(--td-space-2) var(--td-space-2) 0 var(--td-surface); font-size: var(--td-text-md); line-height: 1.05; }
+.tip b { font-weight: normal; color: var(--td-highlight); font-size: var(--td-text-lg); }
+.tip span { color: var(--td-text-muted); }
+.tip::after { content: ''; position: absolute; left: var(--arrow, 50%); bottom: -8px; width: 10px; height: 10px; margin-left: calc(var(--td-space-3) * -1); background: var(--td-surface-raised); border-right: var(--td-line) solid var(--td-highlight); border-bottom: var(--td-line) solid var(--td-highlight); transform: rotate(45deg); }
+.tip.below::after { top: -8px; bottom: auto; transform: rotate(225deg); }

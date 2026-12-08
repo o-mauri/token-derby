@@ -106,3 +106,8 @@ export * from './lib/achievement-badge/ring';
 export * from './lib/achievements/models';
 export * from './lib/achievements/latest-list';
 export * from './lib/achievements/achievement-grid';
+export * from './lib/trophy/sprites';
+export * from './lib/trophy/shelf';
+export * from './lib/trophy/trophy';
+export * from './lib/trophy/trophy-cabinet';
+export * from './lib/trophy/trophies-latest';
