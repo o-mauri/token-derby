@@ -301,6 +301,9 @@ export type Hat =
       rollable: boolean;
     };
 
+/** GET /api/hats: the full catalogue, so older CLIs can draw newer hats. */
+export type HatCatalogResponse = { hats: Hat[] };
+
 export type CollectedHat = {
   id: HatId;
   variant?: number;       // index into hat.variants[]; omitted for legendary
