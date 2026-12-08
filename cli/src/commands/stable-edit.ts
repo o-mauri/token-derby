@@ -2,6 +2,7 @@ import React from 'react';
 import { render } from 'ink';
 import { levelFromXp, type StableHorse } from '@token-derby/shared';
 import { HorseCreator } from '../ui/HorseCreator.js';
+import { loadHatCatalog } from '../hats/catalog.js';
 import { HorsePicker } from '../ui/HorsePicker.js';
 import { resolveHorse, noticeFor, noTtyMessage, interactive } from '../stable/resolve-horse.js';
 import { listStable, updateStableHorse, equipHat } from '../api/endpoints.js';
@@ -36,6 +37,7 @@ export async function stableEditCommand(name: string | undefined): Promise<numbe
   }
 
   const initialEquipped: number | null = existing.equipped_hat ?? null;
+  const catalog = await loadHatCatalog();
   let exitCode = 0;
   const app = render(
     React.createElement(HorseCreator, {
@@ -45,6 +47,7 @@ export async function stableEditCommand(name: string | undefined): Promise<numbe
       initialLevel: levelFromXp(existing.xp),
       hats: existing.hats,
       initialEquipped,
+      hatLookup: catalog.byId,
       onSubmit: async (_name, colors, hatChoice) => {
         const colorsChanged = !sameColors(colors, existing.colors);
         const hatChanged = hatChoice !== undefined && hatChoice !== initialEquipped;

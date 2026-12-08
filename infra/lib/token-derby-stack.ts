@@ -276,6 +276,7 @@ export class TokenDerbyStack extends cdk.Stack {
     const adminListClaimsFn = makeFn('AdminListClaimsFn', 'admin-list-claims');
     const adminListClaimRedemptionsFn = makeFn('AdminListClaimRedemptionsFn', 'admin-list-claim-redemptions');
     const getClaimFn = makeFn('GetClaimFn', 'get-claim');
+    const getHatsFn = makeFn('GetHatsFn', 'get-hats');
     const redeemClaimFn = makeFn('RedeemClaimFn', 'redeem-claim');
 
     const adminSsmArn = `arn:aws:ssm:${this.region}:${this.account}:parameter${config.ssmPrefix}/*`;
@@ -450,6 +451,7 @@ export class TokenDerbyStack extends cdk.Stack {
     httpApi.addRoutes({ path: '/api/admin/claims', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('AdminListClaimsInt', adminListClaimsFn) });
     httpApi.addRoutes({ path: '/api/admin/claims/{code}/redemptions', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('AdminListClaimRedemptionsInt', adminListClaimRedemptionsFn) });
     httpApi.addRoutes({ path: '/api/claims/{code}', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('GetClaimInt', getClaimFn) });
+    httpApi.addRoutes({ path: '/api/hats', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('GetHatsInt', getHatsFn) });
     httpApi.addRoutes({ path: '/api/claims/{code}/redeem', methods: [HttpMethod.POST], integration: new HttpLambdaIntegration('RedeemClaimInt', redeemClaimFn) });
 
     // API throttling (rate-limit guardrails, not hard security)

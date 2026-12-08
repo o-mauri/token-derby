@@ -142,6 +142,7 @@ at usage you didn't produce.
 
 - `~/.token-derby/stable.json` — saved horses
 - `~/.token-derby/active-races/<join-code>.json` — per-race state for rejoin
+- `~/.token-derby/hats.json` — last hat catalogue fetched from the API. `claim`, `roll` and `stable edit` use it to draw hats added after your CLI was released; offline they fall back to this copy, then to the hats built into the CLI
 - `~/.token-derby/logs/token-derby.log` — debug log (see below)
 
 ## Debug log

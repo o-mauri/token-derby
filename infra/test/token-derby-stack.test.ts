@@ -377,3 +377,10 @@ describe('per-minute tick', () => {
     ]);
   });
 });
+
+describe('hat catalogue route', () => {
+  it('wires GET /api/hats to its own handler', () => {
+    const fnLogicalId = routeTargetFunctionLogicalId(synth(), 'GET /api/hats');
+    expect(fnLogicalId.startsWith('GetHatsFn'), `GET /api/hats -> ${fnLogicalId}`).toBe(true);
+  });
+});

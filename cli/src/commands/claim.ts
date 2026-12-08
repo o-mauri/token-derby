@@ -1,6 +1,7 @@
 import React from 'react';
 import { render } from 'ink';
-import { hatById, isAnimatedHat } from '@token-derby/shared';
+import { isAnimatedHat } from '@token-derby/shared';
+import { loadHatCatalog } from '../hats/catalog.js';
 import type { StableHorse } from '@token-derby/shared';
 import { ApiError } from '../api/client.js';
 import { listStable, probeClaim, redeemClaim, equipHat } from '../api/endpoints.js';
@@ -82,6 +83,7 @@ export async function claimCommand(token: string | undefined, args: string[] = [
     throw e;
   }
 
+  const hatById = (await loadHatCatalog()).byId;
   const outcome: RollOutcome | null = (() => {
     if (result.result === 'hat') {
       const hat = hatById(result.collected.id);

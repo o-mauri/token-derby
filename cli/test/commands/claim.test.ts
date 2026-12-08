@@ -9,6 +9,10 @@ vi.mock('../../src/api/endpoints.js', () => ({
   listStable: vi.fn(),
   equipHat: vi.fn(),
 }));
+vi.mock('../../src/hats/catalog.js', async () => {
+  const { liveCatalog } = await import('../hats/snow-globe.js');
+  return { loadHatCatalog: vi.fn(async () => liveCatalog()) };
+});
 vi.mock('../../src/ui/reveal.js', () => ({ runReveal: vi.fn(async () => {}) }));
 vi.mock('../../src/ui/prompt.js', () => ({
   promptYesNo: vi.fn(async () => false),
@@ -202,5 +206,27 @@ describe('claim horse selection', () => {
     redeemed();
     expect(await claimCommand('ABCD-EFGH-JKLM')).toBe(0);
     expect(redeemClaim).toHaveBeenCalledWith('ABCD-EFGH-JKLM', { stable_horse_id: 'sh-1' });
+  });
+});
+
+describe('claim with the live hat catalogue', () => {
+  beforeEach(() => {
+    vi.mocked(probeClaim).mockResolvedValue({ item_type: 'hat', entry_count: 1, remaining: 1 });
+    vi.mocked(listStable).mockResolvedValue({ horses: [horse] } as any);
+    setTty(false);
+  });
+
+  it('reveals a hat the CLI was built without', async () => {
+    vi.mocked(redeemClaim).mockResolvedValue({ result: 'hat', collected: { id: 'snow_globe', variant: 0 }, hat_index: 0 } as any);
+    expect(await claimCommand('ABCD-EFGH-JKLM')).toBe(0);
+    expect(runReveal).toHaveBeenCalledWith(expect.objectContaining({ kind: 'hat', hat: expect.objectContaining({ id: 'snow_globe' }) }));
+    expect(out.join('\n')).toContain('Snow Globe');
+    expect(errs.join('\n')).not.toContain('catalog mismatch');
+  });
+
+  it('still reports a mismatch for an id unknown to the catalogue', async () => {
+    vi.mocked(redeemClaim).mockResolvedValue({ result: 'hat', collected: { id: 'ghost_hat' }, hat_index: 0 } as any);
+    expect(await claimCommand('ABCD-EFGH-JKLM')).toBe(1);
+    expect(errs.join('\n')).toContain('catalog mismatch');
   });
 });
