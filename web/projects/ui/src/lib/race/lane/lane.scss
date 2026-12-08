@@ -134,6 +134,73 @@ $fence-height: calc(var(--td-lane-height) * 36 / 128);
   }
 }
 
+// ── Christmas: frosty dirt under a snow bank strung with fairy lights, drifts along the near edge ──
+// The art is drawn at 1x and shown at 2x, so every pixel stays square.
+$xmas-bank: 96px 12px;
+
+:host-context([data-theme="christmas"]) {
+  .strip {
+    border-radius: 0;
+    background:
+      url('/img/christmas-bank.svg') repeat-x left top / $xmas-bank,
+      url('/img/christmas-frost.svg') repeat 0 0 / 64px 64px,
+      var(--td-track-lane);
+  }
+  // The first lane's headroom is more frosty dirt, so the field reads as one snowy course.
+  .top-fence { background: url('/img/christmas-frost.svg') repeat 0 0 / 64px 64px, var(--td-track-lane); }
+
+  // Cards centre on the strip below the bank, as on London's road.
+  .chip { top: 55%; }
+
+  // A red and white candy-cane start rail, carried up through the first lane's headroom.
+  .strip::before, .top-fence::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 6px;
+    background: repeating-linear-gradient(180deg, var(--td-track-rail) 0 6px, var(--td-accent) 6px 12px);
+  }
+
+  // The lights hang off the bank's wire; each lane's string starts at a different point.
+  .rain {
+    display: block;
+    position: absolute;
+    inset: 0 0 auto;
+    height: 12px;
+    pointer-events: none;
+  }
+  .rain::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('/img/christmas-lights.svg') repeat-x var(--rain-x, 0) 0 / $xmas-bank;
+  }
+
+  .lane.last { position: relative; }
+
+  .lane.last::after {
+    content: '';
+    position: absolute;
+    left: var(--td-label-col);
+    right: 0;
+    bottom: 0;
+    height: 20px;
+    z-index: 2;
+    pointer-events: none;
+    background: url('/img/christmas-drift.svg') repeat-x left bottom / 128px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :host-context([data-theme="christmas"]) .rain::before { animation: christmas-twinkle 2.6s steps(1) infinite; }
+}
+
+@keyframes christmas-twinkle {
+  0%, 100% { opacity: 1; }
+  40% { opacity: 0.45; }
+  60% { opacity: 0.8; }
+}
+
 // ── Chromatic: the spectrum wash drifts backwards past the horses, stepped like the pixel art ──
 :host-context([data-theme="chromatic"]) .strip { background-size: var(--td-track-wash-tile) 100%, auto 100%; }
 
