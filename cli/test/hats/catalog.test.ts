@@ -100,4 +100,20 @@ describe('isValidHat', () => {
   it('accepts every bundled hat', () => {
     expect(HATS.every(isValidHat)).toBe(true);
   });
+
+  it('rejects a fractional or out-of-range anchor_x', () => {
+    expect(isValidHat({ ...SNOW_GLOBE, anchor_x: 22.5 })).toBe(false);
+    expect(isValidHat({ ...SNOW_GLOBE, anchor_x: 1e9 })).toBe(false);
+    expect(isValidHat({ ...SNOW_GLOBE, anchor_x: -12 })).toBe(false);
+  });
+
+  it('rejects a missing or unknown rarity', () => {
+    const { rarity: _r, ...noRarity } = SNOW_GLOBE as any;
+    expect(isValidHat(noRarity)).toBe(false);
+    expect(isValidHat({ ...SNOW_GLOBE, rarity: 'mythic' })).toBe(false);
+  });
+
+  it('rejects a falsy animation key, which renderers treat as animated', () => {
+    expect(isValidHat({ ...SNOW_GLOBE, animation: null })).toBe(false);
+  });
 });

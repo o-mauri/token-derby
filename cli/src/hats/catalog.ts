@@ -12,6 +12,7 @@ type LoadOpts = {
 };
 
 const ROW = /^[.AQCDF]{11}$/;
+const RARITIES = new Set(['common', 'rare', 'epic', 'legendary', 'limited']);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const hexMap = (m: unknown) =>
   !!m && typeof m === 'object' && typeof (m as any).A === 'string' &&
@@ -20,11 +21,14 @@ const hexMap = (m: unknown) =>
 export function isValidHat(x: unknown): x is Hat {
   const h = x as any;
   if (!h || typeof h.id !== 'string' || typeof h.name !== 'string') return false;
-  if (h.width !== 11 || typeof h.anchor_x !== 'number') return false;
+  if (!RARITIES.has(h.rarity)) return false;
+  // Renderers size a canvas from anchor_x, so keep it a small integer near the 32-wide sprite.
+  if (h.width !== 11 || !Number.isInteger(h.anchor_x) || h.anchor_x < -11 || h.anchor_x > 43) return false;
   if (!Array.isArray(h.rows) || h.rows.length === 0 || !h.rows.every((r: unknown) => typeof r === 'string' && ROW.test(r))) return false;
-  if (h.animation) {
+  // Matches isAnimatedHat, which treats any `animation` key as animated.
+  if ('animation' in h) {
     const a = h.animation;
-    return hexMap(h.colors) && Array.isArray(a.frames) && a.frames.length > 0 &&
+    return !!a && hexMap(h.colors) && Array.isArray(a.frames) && a.frames.length > 0 &&
       a.frames.every((f: unknown) => typeof f === 'string' && HEX.test(f)) && typeof a.fps === 'number' && a.fps > 0;
   }
   return Array.isArray(h.variants) && h.variants.length > 0 && h.variants.every(hexMap);
