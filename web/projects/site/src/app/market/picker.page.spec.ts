@@ -87,7 +87,6 @@ describe('PickerPage', () => {
   it('carries the market header', async () => {
     const { el } = await open();
     expect([...el().querySelectorAll('td-crumbs .part')].map(text)).toEqual(['MARKET']);
-    expect(el().querySelector('site-version-switch')).not.toBeNull();
     expect(el().querySelector('td-theme-picker')).not.toBeNull();
     expect(text(el().querySelector('a.home'))).toBe('← Home');
   });

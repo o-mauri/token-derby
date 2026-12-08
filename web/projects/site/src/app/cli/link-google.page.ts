@@ -1,4 +1,3 @@
-import { SiteVersionSwitch } from '../version/version-switch';
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiError, Button, Crumbs } from '@token-derby/ui';
@@ -11,13 +10,13 @@ import { Session } from '../session/session';
 @Component({
   selector: 'site-link-google-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SiteVersionSwitch, RouterLink, Button, Crumbs],
+  imports: [RouterLink, Button, Crumbs],
   providers: [AccountApi],
   host: { 'data-page': 'link-google', '[style.--home-scale]': 'scale()' },
   template: `
     <header class="top">
       <td-crumbs class="crumbs" [parts]="[{ label: 'Token Derby', link: ['/'] }, { label: 'Link Google' }]" />
-      <site-version-switch /><a td-button size="sm" routerLink="/">← Home</a>
+      <a td-button size="sm" routerLink="/">← Home</a>
     </header>
     <main class="column">
       @if (!session.signedIn()) {
