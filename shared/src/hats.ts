@@ -6,6 +6,9 @@
 
 import type { Hat, HatId } from './types.js';
 
+// The London onsite limited edition: every hat in the LIMITED block below.
+export const LONDON_HAT_IDS: ReadonlySet<string> = new Set(['bearskin', 'roundel_cap', 'union_topper', 'crown_jewels', 'black_cab', 'london_bus']);
+
 export function hatById(id: HatId): Hat | undefined {
   return HATS.find(h => h.id === id);
 }

@@ -8,4 +8,5 @@ export const SECRET_TEXT: Record<SecretAchievementId, { name: string; descriptio
   'secret-4': { name: 'Last Gasp', description: 'Finished last, under 1% behind the horse in front' },
   'secret-5': { name: 'Nemesis', description: 'Finished directly behind the same jockey 3 races running' },
   'secret-6': { name: 'Exactly Average', description: 'Finished exactly in the middle of an odd-sized field' },
+  'secret-7': { name: 'British Icon', description: 'Won a race wearing a hat from the London onsite limited edition' },
 };

@@ -164,9 +164,17 @@ describe('secrets', () => {
     expect(run('secret-5', ctx(f, 2, { stats: stats({ nemesis_user_id: 'X', nemesis_run: 3 }) }))).toBe(0);
     expect(run('secret-5', ctx(f, 2, { stats: stats({ nemesis_user_id: 'Y', nemesis_run: 2 }) }))).toBe(0);
   });
+  it('secret-7: won wearing a London limited edition hat', () => {
+    const wearing = (id: string) => ({ equipped_hat: { id, variant: 0 } }) as unknown as Partial<Horse>;
+    expect(run('secret-7', ctx([horse(1, 9, wearing('london_bus')), horse(2, 1)], 1))).toBe(1);
+    expect(run('secret-7', ctx([horse(1, 9, wearing('bearskin')), horse(2, 1)], 1))).toBe(1);
+    expect(run('secret-7', ctx([horse(1, 9, wearing('hat')), horse(2, 1)], 1))).toBe(0);
+    expect(run('secret-7', ctx([horse(1, 9), horse(2, 1, wearing('london_bus'))], 2))).toBe(0);
+    expect(run('secret-7', ctx([horse(1, 9, { equipped_hat: undefined }), horse(2, 1)], 1))).toBe(0);
+  });
   it('has text for every secret', () => {
     expect(Object.keys(SECRET_TEXT).sort()).toEqual(
-      ['secret-1', 'secret-2', 'secret-3', 'secret-4', 'secret-5', 'secret-6']);
+      ['secret-1', 'secret-2', 'secret-3', 'secret-4', 'secret-5', 'secret-6', 'secret-7']);
     expect(SECRET_TEXT['secret-2'].name).toBe('The Hare');
   });
 });

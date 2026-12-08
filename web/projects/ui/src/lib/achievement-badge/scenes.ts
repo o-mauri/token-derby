@@ -156,6 +156,8 @@ const ICON16: Record<string, readonly string[]> = {
   secret4: ['...........L....', '..........L.L...', '...........L....', '..OOOOOO........', '.OOOOOOOO....OO.', 'OOEOOOOOOO..OOO.', 'OOOOOOOOOOOOOOO.', '.OOOOOOOO....OO.', '..OOOOOO........'],
   secret5: ['..RR........RR..', '...RR......RR...', '....RRR..RRR....', '................', '..WWWW....WWWW..', '.WWWEEW..WEEWWW.', '.WWWEEW..WEEWWW.', '..WWWW....WWWW..'],
   secret6: ['.......GG.......', '..GGGGGGGGGGGG..', '..G....GG....G..', '.DDD...GG...DDD.', 'DDDDD..GG..DDDDD', '.......GG.......', '.......GG.......', '.....GGGGGG.....'],
+  // Union Jack, 24x12; drawn with the UK palette, not C16.
+  unionJack: ['RRWBBBBBBBWRRWBBBBBBBWRR', 'BWRRWBBBBBWRRWBBBBBWRRWB', 'BBBWRRWBBBWRRWBBBWRRWBBB', 'BBBBBWRRWBWRRWBWRRWBBBBB', 'WWWWWWWWWWWRRWWWWWWWWWWW', 'RRRRRRRRRRRRRRRRRRRRRRRR', 'RRRRRRRRRRRRRRRRRRRRRRRR', 'WWWWWWWWWWWRRWWWWWWWWWWW', 'BBBBBWRRWBWRRWBWRRWBBBBB', 'BBBWRRWBBBWRRWBBBWRRWBBB', 'BWRRWBBBBBWRRWBBBBBWRRWB', 'RRWBBBBBBBWRRWBBBBBBBWRR'],
   question: ['....AAAAAA......', '...AAAAAAAA.....', '...AA....AA.....', '.........AA.....', '........AAA.....', '.......AAA......', '......AA........', '......AA........', '................', '......AA........', '......AA........'],
 };
 
@@ -230,6 +232,7 @@ function solo(s: SceneApi, name: string, k = 4, dy = 0): void {
   s.put(rows, Math.round(38 - w / 2) - x0 * k, Math.round(38 - h / 2) - y0 * k + dy, C16, { scale: k });
 }
 
+const UK: Palette = { B: '#012169', W: '#ffffff', R: '#C8102E' };
 const SKY = '#5b8fd0', NIGHT = '#1b2244', DUSK = '#b0566e', MEADOW = '#5f9e5a', ROYAL = '#5a3d8a', SLATE = '#56607a', SAND = '#d9b77a', TEAL = '#2f7f7a', BRICK = '#9c3d32', NAVY = '#1c2b52';
 const XS = ['W.W', '.W.', 'W.W'];
 const LAST_TO_FIRST_ARROW = ['....VV....', '...VVVV...', '..VVVVVV..', '.VVVVVVVV.', 'VVVVVVVVVV', '...VVVV...', '...VVVV...', '...VVVV...', '...VVVV...', '...VVVV...', '...VVVV...', '...VVVV...'];
@@ -304,5 +307,6 @@ export const SCENES: Record<string, Scene> = {
   'secret-4': (s) => { s.plain(SKY); solo(s, 'secret4'); },
   'secret-5': (s) => { s.plain(BRICK); solo(s, 'secret5'); },
   'secret-6': (s) => { s.plain(NAVY); solo(s, 'secret6'); },
+  'secret-7': (s) => { s.plain(SKY); s.put(ICON16['unionJack']!, 2, 20, UK, { scale: 3 }); },
   'question': (s) => { s.plain('#33334a'); solo(s, 'question'); },
 };

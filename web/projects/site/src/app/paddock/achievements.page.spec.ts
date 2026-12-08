@@ -63,8 +63,8 @@ describe('Achievements page', () => {
   it('heads the page with the unlocked count, a progress bar and the hidden secrets', async () => {
     const p = await open();
     await p.answer();
-    expect(p.text('.summary .count')).toBe('4 / 65 unlocked');
-    expect(p.el().querySelector<HTMLElement>('.summary .bar i')!.style.width).toBe(`${(4 / 65) * 100}%`);
+    expect(p.text('.summary .count')).toBe('4 / 66 unlocked');
+    expect(p.el().querySelector<HTMLElement>('.summary .bar i')!.style.width).toBe(`${(4 / 66) * 100}%`);
     expect(p.text('.summary .hidden')).toBe('6 secrets hidden');
   });
 

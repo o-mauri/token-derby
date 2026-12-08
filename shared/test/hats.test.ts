@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HATS, hatById } from '../src/hats.js';
+import { HATS, LONDON_HAT_IDS, hatById } from '../src/hats.js';
 import { isAnimatedHat, variantCount, HAT_CHANNELS } from '../src/hat-shape.js';
 import type { Hat } from '../src/types.js';
 
@@ -86,6 +86,10 @@ describe('limited edition tier', () => {
     for (const hat of HATS.filter(h => h.rarity === 'limited')) {
       expect(hat.rollable, `${hat.id} is limited but rollable`).toBe(false);
     }
+  });
+
+  it('the London set is exactly the shipped limited hats', () => {
+    expect([...LONDON_HAT_IDS].sort()).toEqual(HATS.filter(h => h.rarity === 'limited').map(h => h.id).sort());
   });
 
   it('accepts either shape for a limited hat', () => {

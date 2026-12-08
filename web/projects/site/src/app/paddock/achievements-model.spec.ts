@@ -12,7 +12,7 @@ describe('achievementsModel', () => {
   it('counts unlocked out of every achievement, and passes hidden secrets through', () => {
     const m = achievementsModel(res({ grants: [g('racer', '2026-11-01T00:00:00Z', 3), g('wins-1', '2026-10-01T00:00:00Z')], hidden_secrets: 5 }));
     expect(m.unlocked).toBe(2);
-    expect(m.total).toBe(65);
+    expect(m.total).toBe(66);
     expect(m.hiddenSecrets).toBe(5);
   });
 
@@ -62,7 +62,7 @@ describe('achievementsModel', () => {
       secrets: [{ id: 'secret-1', name: 'Fixture Secret', description: 'Preview only' }],
     }));
     const secret = m.sections.find((s) => s.id === 'secret')!.items;
-    expect(secret).toHaveLength(6);
+    expect(secret).toHaveLength(7);
     expect(secret[0]).toMatchObject({ name: 'Fixture Secret', description: 'Preview only', xpLabel: '+5 XP', scene: 'secret-1', locked: false });
     expect(secret[1]).toMatchObject({ name: '???', description: 'Keep racing to find it', xpLabel: '+? XP', scene: 'question', locked: true, note: null });
   });

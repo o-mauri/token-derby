@@ -8,9 +8,9 @@ import type { AchievementFamily, Race } from '../src/index.js';
 const family = (f: AchievementFamily) => ACHIEVEMENTS.filter(a => a.family === f);
 
 describe('registry', () => {
-  it('has 65 unique ids', () => {
-    expect(ACHIEVEMENTS).toHaveLength(65);
-    expect(new Set(ACHIEVEMENTS.map(a => a.id)).size).toBe(65);
+  it('has 66 unique ids', () => {
+    expect(ACHIEVEMENTS).toHaveLength(66);
+    expect(new Set(ACHIEVEMENTS.map(a => a.id)).size).toBe(66);
   });
 
   it('every family has 5 steps bronze to legendary with targets', () => {
@@ -39,7 +39,7 @@ describe('registry', () => {
 
   it('secrets carry no name or description', () => {
     const secrets = ACHIEVEMENTS.filter(a => a.secret);
-    expect(secrets).toHaveLength(6);
+    expect(secrets).toHaveLength(7);
     for (const s of secrets) {
       expect('name' in s).toBe(false);
       expect('description' in s).toBe(false);

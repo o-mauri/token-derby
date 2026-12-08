@@ -1,4 +1,4 @@
-import { achievementById, type Horse, type RaceAchievementId } from '@token-derby/shared';
+import { achievementById, LONDON_HAT_IDS, type Horse, type RaceAchievementId } from '@token-derby/shared';
 import type { AchStats } from '../db/achievements.js';
 import type { Check, FinishedHorse, RaceFinishCtx } from './context.js';
 
@@ -103,6 +103,7 @@ const SECRETS = {
     const n = c.field.length;
     return flag(n >= 3 && n % 2 === 1 && c.me.rank === (n + 1) / 2);
   },
+  'secret-7': c => flag(won(c) && LONDON_HAT_IDS.has(c.me.equipped_hat?.id ?? '')),
 } satisfies Partial<Record<RaceAchievementId, Check<RaceFinishCtx>>>;
 
 const CAREER_ONE_OFFS = {

@@ -171,7 +171,7 @@ describe('Paddock page', () => {
     expect(p.el().querySelector('td-loader')).toBeNull();
     expect(p.text('.career .name')).toBe('Omar');
     expect(p.text('td-panel.trophies .tro-failed')).toBe("Couldn't load your trophies.");
-    expect(p.text('td-panel.achievements .summary .count')).toBe('7 / 65');
+    expect(p.text('td-panel.achievements .summary .count')).toBe('7 / 66');
   });
 
   it('panel lists latest 5 and links to the page', async () => {
@@ -181,7 +181,7 @@ describe('Paddock page', () => {
     expect(panel.classList.contains('disabled')).toBe(false);
     expect(panel.textContent).not.toContain('Coming soon');
     expect(panel.querySelector('a.frame')!.getAttribute('href')).toBe('/paddock/achievements');
-    expect(p.text('td-panel.achievements .summary .count')).toBe('7 / 65');
+    expect(p.text('td-panel.achievements .summary .count')).toBe('7 / 66');
     expect(p.text('td-panel.achievements .summary .all')).toBe('View all →');
     const rows = [...panel.querySelectorAll('td-achievements-latest .row')];
     expect(rows.map((r) => r.querySelector('.name')!.textContent!.trim())).toEqual(['Stampede!', 'Veteran', 'On the Box', 'Wooden Spoon', 'Regular']);
@@ -218,7 +218,7 @@ describe('Paddock page', () => {
   it('empty state', async () => {
     const p = await open();
     await p.answer(HORSES, NO_ACHIEVEMENTS);
-    expect(p.text('td-panel.achievements .summary .count')).toBe('0 / 65');
+    expect(p.text('td-panel.achievements .summary .count')).toBe('0 / 66');
     expect(p.text('td-panel.achievements .empty')).toBe('No achievements yet. Go race!');
   });
 

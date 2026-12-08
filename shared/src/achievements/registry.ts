@@ -69,6 +69,7 @@ const DEFS = [
   { id: 'secret-4', scene: 'secret-4', ring: 'secret', section: 'secret', repeatable: false, secret: true, xp: 25, trigger: 'race-finish', backfill: true },
   { id: 'secret-5', scene: 'secret-5', ring: 'secret', section: 'secret', repeatable: false, secret: true, xp: 75, trigger: 'race-finish', backfill: true },
   { id: 'secret-6', scene: 'secret-6', ring: 'secret', section: 'secret', repeatable: false, secret: true, xp: 50, trigger: 'race-finish', backfill: true },
+  { id: 'secret-7', scene: 'secret-7', ring: 'secret', section: 'secret', repeatable: false, secret: true, xp: 50, trigger: 'race-finish', backfill: true },
 ] as const satisfies readonly AchievementDefBase[];
 
 type Def = (typeof DEFS)[number];
