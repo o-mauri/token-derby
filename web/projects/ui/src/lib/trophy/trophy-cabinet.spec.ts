@@ -121,6 +121,17 @@ describe('TrophyCabinet', () => {
       expect(document.querySelector('.tip')).toBeNull();
     });
 
+    it('hides on Escape while the trophy stays focused', async () => {
+      const { f, el } = await render(SAMPLE_CABINET);
+      const item = shelf(el, 'race').querySelector<HTMLElement>('.item')!;
+      item.focus();
+      await f.whenStable();
+      expect(document.querySelector('.tip')).not.toBeNull();
+      item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await f.whenStable();
+      expect(document.querySelector('.tip')).toBeNull();
+    });
+
     it('a tap toggles it, and a tap elsewhere hides it', async () => {
       const { f, el } = await render(SAMPLE_CABINET);
       const item = shelf(el, 'division').querySelector('.item')!;

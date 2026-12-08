@@ -125,6 +125,7 @@ details. The signed-in jockey reads them from `GET /api/jockey/me/trophies`.
 Grants a trophy for every past league race (overall and division wins) and season
 title. Put-if-absent, so it is safe to re-run and to run alongside live recording.
 Dry run first and compare with the expected totals; pass `--apply` to write.
+Re-running the backfill repairs any live grants that failed.
 
 ```
 AWS_PROFILE=personal AWS_REGION=eu-west-2 npx tsx api/scripts/backfill-trophies.ts --dry-run

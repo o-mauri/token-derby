@@ -29,6 +29,8 @@
 .ach-failed, .tro-failed { height: 100%; display: grid; place-items: center; }
 .tro { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--td-space-3); }
 .counts { color: var(--td-text); }
+.count-item { white-space: nowrap; }
+.tro .empty { align-self: center; }
 .summary .all { flex: none; margin-left: var(--td-space-3); white-space: nowrap; }
 
 .centre { height: 100%; min-height: 6rem; display: grid; place-items: center; align-content: center; gap: var(--td-space-4); }

@@ -72,7 +72,7 @@
     <td-panel class="trophies" spine="TROPHIES" compact [link]="['trophies']">
       @if (ready()?.trophies; as t) {
         <div class="tro">
-          <p class="summary"><span class="counts">{{ trophyCounts(t) }}</span> <span class="all">View all →</span></p>
+          <p class="summary"><span class="counts">@for (c of trophyCounts(t); track c; let last = $last) {<span class="count-item">{{ c }}</span>@if (!last) { · }}</span> <span class="all">View all →</span></p>
           @if (t.length) {
             <td-trophies-latest class="latest" [trophies]="t" />
           } @else {

@@ -8,7 +8,7 @@
             <li>
               <button #el type="button" class="item" [style.width.px]="s.itemWidth" [attr.aria-label]="t.label"
                 (pointerenter)="onEnter($event, el, t, s.itemWidth)" (pointerleave)="onLeave($event)"
-                (pointerup)="onTap($event, el, t, s.itemWidth)" (focus)="show(el, t, s.itemWidth)" (blur)="hide()">
+                (pointerup)="onTap($event, el, t, s.itemWidth)" (focus)="show(el, t, s.itemWidth)" (blur)="hide()" (keydown.escape)="hide()">
                 <td-trophy [kind]="t.kind" [tier]="t.tier" [scale]="scale()" />
               </button>
             </li>

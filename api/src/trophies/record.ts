@@ -4,7 +4,10 @@ import type { LeagueRaceResult } from '../lib/score-league-race.js';
 import { raceTrophies, seasonTrophies, type TrophyGrant } from './grants.js';
 
 async function put(grants: TrophyGrant[]): Promise<void> {
-  for (const g of grants) await putTrophyIfAbsent(g.user_id, g.trophy);
+  const results = await Promise.allSettled(grants.map((g) => putTrophyIfAbsent(g.user_id, g.trophy)));
+  results.forEach((r, i) => {
+    if (r.status === 'rejected') console.error('trophy grant failed', { user_id: grants[i]!.user_id, kind: grants[i]!.trophy.kind, ref: grants[i]!.trophy.race_id ?? `season-${grants[i]!.trophy.season}`, error: r.reason });
+  });
 }
 
 export async function recordRaceTrophies(args: {
