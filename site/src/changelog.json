@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.20.0",
+    "date": "2026-11-17",
+    "component": "site",
+    "changes": [
+      "derbymarket release"
+    ]
+  },
+  {
     "version": "0.19.1",
     "date": "2026-10-15",
     "component": "site",
