@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { bumpVersion, resolveBump, findChangelogEntry } from './release-lib.mjs';
+import { existsSync } from 'node:fs';
+import {
+  bumpVersion,
+  resolveBump,
+  findChangelogEntry,
+  SITE_PKG_PATH,
+  CHANGELOG_PATH,
+} from './release-lib.mjs';
 
 describe('bumpVersion', () => {
   it('bumps each segment and zeroes the rest', () => {
@@ -53,5 +60,14 @@ describe('findChangelogEntry', () => {
 
   it('throws when absent', () => {
     expect(() => findChangelogEntry(log, 'cli', '9.9.9')).toThrow(/no changelog entry for cli v9\.9\.9/);
+  });
+});
+
+describe('release paths', () => {
+  it('the release paths point at web', () => {
+    expect(SITE_PKG_PATH.endsWith('web/package.json')).toBe(true);
+    expect(CHANGELOG_PATH.endsWith('web/projects/site/src/changelog.json')).toBe(true);
+    expect(existsSync(SITE_PKG_PATH)).toBe(true);
+    expect(existsSync(CHANGELOG_PATH)).toBe(true);
   });
 });

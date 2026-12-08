@@ -87,7 +87,11 @@ async function ensureTable() {
   catch (e) { if (!(e instanceof ResourceInUseException)) throw e; console.log(`table ${TABLE} already exists`); }
 }
 
-const SITE_DIR = path.resolve('site/dist');
+const SITE_DIR = path.resolve('web/dist/site/browser');
+const TYPES: Record<string, string> = {
+  '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.woff2': 'font/woff2', '.json': 'application/json', '.ico': 'image/x-icon',
+};
 
 // Wrapped in an IIFE, not top-level await: this file loads as CommonJS
 // under tsx (no "type": "module" at the repo root).
@@ -141,7 +145,7 @@ createServer(async (req, res) => {
   try {
     const data = await readFile(file);
     const ext = path.extname(file);
-    const type = ext === '.js' ? 'text/javascript' : ext === '.css' ? 'text/css' : 'text/html';
+    const type = TYPES[ext] ?? 'text/html';
     res.writeHead(200, { 'content-type': type });
     res.end(data);
   } catch {

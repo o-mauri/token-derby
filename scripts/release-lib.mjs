@@ -1,5 +1,13 @@
 // Pure helpers extracted from release.mjs so the decisions are testable
 // without driving the interactive prompts.
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+// The site's version and the shared changelog live with the web app.
+export const SITE_PKG_PATH = resolve(ROOT, 'web/package.json');
+export const CHANGELOG_PATH = resolve(ROOT, 'web/projects/site/src/changelog.json');
 
 export function bumpVersion(current, kind) {
   const [maj, min, pat] = current.split('.').map(Number);
@@ -27,7 +35,7 @@ export function resolveBump(component, current, answer) {
 export function findChangelogEntry(changelog, component, version) {
   const entry = changelog.find((e) => e.component === component && e.version === version);
   if (!entry) {
-    throw new Error(`no changelog entry for ${component} v${version} — add one to site/src/changelog.json`);
+    throw new Error(`no changelog entry for ${component} v${version} — add one to web/projects/site/src/changelog.json`);
   }
   return entry;
 }

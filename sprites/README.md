@@ -2,7 +2,7 @@
 
 Source files for the pixel-art assets. `.ase` files are the editable sources
 (LibreSprite / Aseprite format). The exported `.png` sprite sheets live in
-`site/public/img/` — that's what the running app loads.
+`web/projects/ui/assets/img/` — that's what the running app loads.
 
 ## Exporting a `.ase` to a PNG sprite sheet
 
@@ -12,7 +12,7 @@ Open the `.ase` in LibreSprite, then:
 2. **Sheet Type:** Vertical (frames stack top-to-bottom).
 3. **Layers:** Visible Layers.
 4. **Frames:** All Frames.
-5. Save as `<name>.png` into `site/public/img/`.
+5. Save as `<name>.png` into `web/projects/ui/assets/img/`.
 
 A 4-frame, 32×32-per-frame animation comes out as a 32×128 PNG.
 
@@ -32,7 +32,7 @@ macOS, from the repo root:
 ```sh
 /Applications/LibreSprite.app/Contents/MacOS/libresprite \
   -b sprites/crowd-1.ase \
-  --sheet site/public/img/crowd-1.png \
+  --sheet web/projects/ui/assets/img/crowd-1.png \
   --sheet-type vertical
 ```
 

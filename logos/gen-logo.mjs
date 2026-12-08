@@ -5,7 +5,7 @@ import * as path from 'node:path';
 // The one definition of the pixel art, imported rather than copied so the logo
 // cannot drift from the site header. Needs Node >= 22.18 (or >= 23.6) for the
 // built-in .ts type stripping; no build step and no dependency.
-import { FACE_ROWS, COLOR } from '../site/src/horse-face.ts';
+import { FACE_ROWS, FACE_COLOR as COLOR } from '../shared/src/horse-face.ts';
 
 const BG = '#000000'; // site --bg; the cream mane is designed to pop against it
 

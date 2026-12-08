@@ -76,7 +76,6 @@ describe('BoardPage', () => {
     // The header every market page carries.
     expect(crumbs(page)).toEqual(['MARKET', 'Acme', 'Race LIVE1']);
     expect(page.querySelector('td-crumbs a.part')?.getAttribute('href')).toBe('/market');
-    expect(page.querySelector('site-version-switch')).not.toBeNull();
     expect(page.querySelector('td-theme-picker')).not.toBeNull();
     expect(text(page.querySelector('a.home'))).toBe('← Home');
   });

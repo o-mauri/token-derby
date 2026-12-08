@@ -91,7 +91,6 @@ export * from './lib/forms/domain-list/domain-list';
 export * from './lib/org/modifier-card/modifier-card';
 export * from './lib/org/division-ladder/division-ladder';
 export * from './lib/hat/hat-card/hat-card';
-export * from './lib/version-switch/version-switch';
 export type { MarketKey, BoardHorse, MarketRunner, MarketRow, MarketSection, PanelView, ChartLine as MarketChartLine } from './lib/market/models';
 export { buildSections, findRow, rankedJoined, assignLineColours, chartLines as marketChartLines, LEAD_FRACTION, MIN_LINE_DISTANCE, MIN_BG_DISTANCE } from './lib/market/logic';
 export * from './lib/market/market-row/market-row';

@@ -13,6 +13,8 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', loadComponent: () => import('./home/home.page').then((m) => m.HomePage) },
   // Sign-in failures the API can't trace back to a page still land here; the query (auth_error) carries over.
   { path: 'org-manager', redirectTo: '' },
+  // The old TV view was retired with the v1 site; its bookmarks land on the org page.
+  { path: 'org/:name/live', redirectTo: 'org/:name' },
   { path: 'race/:code', canMatch: [raceCodeGuard], loadComponent: () => import('./race/race.page').then((m) => m.RacePage) },
   {
     path: 'org/:name',

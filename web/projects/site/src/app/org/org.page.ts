@@ -1,4 +1,3 @@
-import { SiteVersionSwitch } from '../version/version-switch';
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -12,7 +11,7 @@ import { leaguePanelView, livePanelView, marketPanelView, racesPanelView, statsP
 @Component({
   selector: 'site-org-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SiteVersionSwitch, Button, Crumbs, LeaguePanel, LivePanel, Loader, MarketPanel, NotFound, Page, Panel, RacesPanel, StatsPanel, ThemePicker, RouterLink],
+  imports: [Button, Crumbs, LeaguePanel, LivePanel, Loader, MarketPanel, NotFound, Page, Panel, RacesPanel, StatsPanel, ThemePicker, RouterLink],
   host: { 'data-page': 'org' },
   templateUrl: './org.page.html',
   styleUrl: './org.page.scss',

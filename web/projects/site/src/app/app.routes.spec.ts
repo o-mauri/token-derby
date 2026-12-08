@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -28,6 +28,14 @@ describe('site routes', () => {
 
   it('sends the old /link hand-off from `token-derby link` to the Google link page', async () => {
     expect((await go('/link')).getAttribute('data-page')).toBe('link-google');
+  });
+
+  it('sends the retired TV view to the org page', async () => {
+    for (const url of ['/org/acme/live', '/org/acme/live/']) {
+      TestBed.resetTestingModule();
+      await go(url);
+      expect(TestBed.inject(Router).url, url).toBe('/org/acme');
+    }
   });
 
   it('maps /race/ABC123 to the race page', async () => {
