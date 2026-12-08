@@ -1,0 +1,49 @@
+<header class="top">
+  <td-crumbs [parts]="[
+    { label: session.signedIn() ? name() : 'Token Derby', link: session.signedIn() ? ['/account'] : ['/'] },
+    { label: 'Paddock', link: ['/paddock'] },
+    { label: 'Achievements' },
+  ]" />
+  <span class="actions">
+    <site-version-switch /><td-theme-picker compact />
+    <a td-button size="sm" routerLink="/paddock">← Paddock</a>
+  </span>
+</header>
+
+@if (!session.signedIn()) {
+  <main class="signin">
+    <p>Sign in to see your achievements</p>
+    <td-google-button [href]="signInHref()" />
+  </main>
+} @else {
+  @switch (load().status) {
+    @case ('loading') {
+      <main class="loading"><td-loader /></main>
+    }
+    @case ('error') {
+      <main class="failed"><p>Couldn't load your achievements.</p><button td-button size="sm" type="button" (click)="reload()">Retry</button></main>
+    }
+    @default {
+      @if (model(); as m) {
+        <main class="board">
+          <div class="summary">
+            <p class="count"><b>{{ m.unlocked }}</b> / {{ m.total }} unlocked</p>
+            @if (m.hiddenSecrets) { <p class="hidden">{{ m.hiddenSecrets }} {{ m.hiddenSecrets === 1 ? 'secret' : 'secrets' }} hidden</p> }
+            <div class="bar" role="progressbar" aria-label="Achievements unlocked" aria-valuemin="0" [attr.aria-valuemax]="m.total" [attr.aria-valuenow]="m.unlocked"><i [style.width.%]="pct()"></i></div>
+          </div>
+          @for (s of m.sections; track s.id) {
+            <section [class]="s.id">
+              <h2>{{ s.label }}</h2>
+              @if (s.id === 'career') {
+                @for (f of m.families; track f.family) {
+                  <td-achievement-grid ladder [items]="f.steps" />
+                }
+              }
+              <td-achievement-grid [items]="s.items" />
+            </section>
+          }
+        </main>
+      }
+    }
+  }
+}

@@ -57,6 +57,81 @@ npx cdk bootstrap aws://<account>/us-east-1
 npx cdk deploy
 ```
 
+## Achievements
+
+One registry entry per achievement lives in `shared/src/achievements/registry.ts`.
+Checks run in `api/src/achievements/`: `race-checks.ts` on race finish,
+`league-checks.ts` on league rollover, `hat-checks.ts` for hats. Badge art is in
+`web/projects/ui/src/lib/achievement-badge/scenes.ts`. The signed-in jockey reads
+theirs from `GET /api/jockey/me/achievements`.
+
+To add one: add the registry entry, add its check, and add a scene. A missing
+race-finish check fails `tsc` (`RACE_CHECKS` is a `Record` over every race-finish
+id); league and hat checks aren't typed that way, so test them. A missing scene
+fails the badge spec (`achievement-badge.spec.ts`).
+
+Secret ids and scene keys are opaque (`secret-1` to `secret-6`). Their names and
+descriptions live only in `api/src/achievements/secrets.ts` and are served once
+earned; `api/test/achievements/secret-leak.test.ts` fails if any of that text
+appears under `web/projects` or `shared/src`.
+
+A race counts for achievements only if it is an org race with 3+ distinct
+jockeys that ran long enough to earn full XP.
+
+### Rollout
+
+`ACHIEVEMENTS_LIVE` (Lambda env in `infra/lib/token-derby-stack.ts`, `'0'` by
+default) gates all live recording.
+
+1. Deploy with the flag off.
+2. Dry run the backfill: `AWS_PROFILE=personal AWS_REGION=eu-west-2 npx tsx api/scripts/backfill-achievements.ts`
+3. Apply it: the same command with `--apply`.
+4. Set `ACHIEVEMENTS_LIVE=1` and deploy.
+
+Run steps 3 and 4 in a window where no race ends and no league season rolls over
+until the flag-on deploy has finished. Anything finalised between the backfill
+and the flag going on is recorded by neither: the backfill has already scanned,
+and the live path is still off.
+
+The backfill fills in only the five career families (races, wins, podiums,
+tokens from race history; hats from the current stable). Everything else, in-race,
+race results, other career one-offs, league and secrets, starts at launch. It
+deletes every achievement first, replays valid races in finish order so the
+stats behind the families and the live progress bars are rebuilt, and pays no
+XP. It exits non-zero and lists each failed race or hat rebuild with its user;
+re-run it (before the flag is on) to repair them.
+
+Don't re-run it once the flag is on. It deletes everything first, including all
+the non-family achievements earned live since launch, which it never rebuilds. It
+also replays only what its scan saw, so live recording during the run collides
+with it: grants from a race finalised mid-run can be wiped or counted against
+half-rebuilt stats, and a family step it has deleted but not yet rebuilt can be
+granted again live, paying its XP twice. Hat grants are also re-dated to the run
+time.
+
+`org_ids` in `backfillAchievements` is for tests only: it wipes all achievements
+of every user found in those orgs, but replays only those orgs' races,
+so their achievements from anywhere else are lost.
+
+### Trophy room
+
+Winning a league race, a division race or a season title earns a trophy. Your
+Paddock shows the newest five and links to `/paddock/trophies`, where every trophy
+sits on a shelf (titles, race wins, division wins); hover or tap one for its
+details. The signed-in jockey reads them from `GET /api/jockey/me/trophies`.
+
+### Trophies backfill
+
+Grants a trophy for every past league race (overall and division wins) and season
+title. Put-if-absent, so it is safe to re-run and to run alongside live recording.
+Dry run first and compare with the expected totals; pass `--apply` to write.
+Re-running the backfill repairs any live grants that failed.
+
+```
+AWS_PROFILE=personal AWS_REGION=eu-west-2 npx tsx api/scripts/backfill-trophies.ts --dry-run
+AWS_PROFILE=personal AWS_REGION=eu-west-2 npx tsx api/scripts/backfill-trophies.ts --apply
+```
+
 ## Releases
 
 `make deploy` releases the site, `make publish-cli` releases the CLI. Both bump
@@ -150,6 +225,7 @@ GET    /races/{join_code}                                  -> race view (polled 
 POST   /races/{join_code}/join                             -> register a horse
 POST   /races/{join_code}/horses/{horse_id}/heartbeat      -> update current_tokens
 DELETE /races/admin/{admin_code}                           -> end the race
+GET    /api/jockey/me/achievements                         -> the signed-in jockey's achievements
 ```
 
 Request/response shapes and error envelopes are defined in `shared/src/api.ts` and `shared/src/errors.ts`.

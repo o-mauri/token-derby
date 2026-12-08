@@ -60,6 +60,11 @@ export async function updateHorseHeartbeat(
     ':wil': state.was_in_last,
     ':ca': state.comeback_awarded,
     ':re': state.recent_events,
+    ':mst': state.marathon_streak_ms,
+    ':ma': state.marathon_awards,
+    ':cha': state.charge_awards,
+    ':sta': state.stampede_awards,
+    ':pwaw': state.pulled_away_awards,
   };
   const setParts = [
     'current_tokens = :t', 'last_heartbeat = :h', 'live_xp = :lx',
@@ -68,6 +73,8 @@ export async function updateHorseHeartbeat(
     'overtake_awards = :oa', 'lead_take_awards = :lta',
     'was_in_last = :wil', 'comeback_awarded = :ca',
     'recent_events = :re',
+    'marathon_streak_ms = :mst', 'marathon_awards = :ma', 'charge_awards = :cha',
+    'stampede_awards = :sta', 'pulled_away_awards = :pwaw',
   ];
   const removeParts: string[] = [];
 
@@ -78,6 +85,18 @@ export async function updateHorseHeartbeat(
   if (state.last_pulled_away_at !== undefined) {
     setParts.push('last_pulled_away_at = :pwa');
     eav[':pwa'] = state.last_pulled_away_at;
+  }
+  if (state.led_since_warmup !== undefined) {
+    setParts.push('led_since_warmup = :lsw');
+    eav[':lsw'] = state.led_since_warmup;
+  }
+  if (state.last_took_lead_at !== undefined) {
+    setParts.push('last_took_lead_at = :ltl');
+    eav[':ltl'] = state.last_took_lead_at;
+  }
+  if (state.rank_at_half !== undefined) {
+    setParts.push('rank_at_half = :rah');
+    eav[':rah'] = state.rank_at_half;
   }
   if (state.last_gap_in_1st !== undefined) {
     setParts.push('last_gap_in_1st = :g');
@@ -139,6 +158,23 @@ export async function setHorseXpAwarded(
   }
 }
 
+// Conditional marker so a race's achievements are applied once per horse.
+export async function setHorseAchievementsApplied(race_id: string, horse_id: string): Promise<boolean> {
+  try {
+    await ddb.send(new UpdateCommand({
+      TableName: TABLE,
+      Key: horseKey(race_id, horse_id),
+      UpdateExpression: 'SET ach_applied = :t',
+      ConditionExpression: 'attribute_not_exists(ach_applied)',
+      ExpressionAttributeValues: { ':t': true },
+    }));
+    return true;
+  } catch (e: any) {
+    if (e?.name === 'ConditionalCheckFailedException') return false;
+    throw e;
+  }
+}
+
 export type HorseHeartbeatRecord = {
   current_tokens: number;
   scored_tokens?: number;
@@ -163,6 +199,14 @@ export type HorseHeartbeatRecord = {
   last_gap_in_1st: number | undefined;
   last_pulled_away_at: number | undefined;
   recent_events: RecentEvent[];
+  marathon_streak_ms: number;
+  marathon_awards: number;
+  charge_awards: number;
+  stampede_awards: number;
+  pulled_away_awards: number;
+  led_since_warmup: boolean | undefined;
+  last_took_lead_at: number | undefined;
+  rank_at_half: number | undefined;
 };
 
 export async function getHorseForHeartbeat(
@@ -197,6 +241,14 @@ export async function getHorseForHeartbeat(
     last_gap_in_1st: Item.last_gap_in_1st == null ? undefined : Number(Item.last_gap_in_1st),
     last_pulled_away_at: Item.last_pulled_away_at == null ? undefined : Number(Item.last_pulled_away_at),
     recent_events: Array.isArray(Item.recent_events) ? (Item.recent_events as RecentEvent[]) : [],
+    marathon_streak_ms: Number(Item.marathon_streak_ms ?? 0),
+    marathon_awards: Number(Item.marathon_awards ?? 0),
+    charge_awards: Number(Item.charge_awards ?? 0),
+    stampede_awards: Number(Item.stampede_awards ?? 0),
+    pulled_away_awards: Number(Item.pulled_away_awards ?? 0),
+    led_since_warmup: Item.led_since_warmup == null ? undefined : Boolean(Item.led_since_warmup),
+    last_took_lead_at: Item.last_took_lead_at == null ? undefined : Number(Item.last_took_lead_at),
+    rank_at_half: Item.rank_at_half == null ? undefined : Number(Item.rank_at_half),
   };
 }
 
@@ -326,6 +378,11 @@ export async function applyHeartbeatDelta(input: ApplyHeartbeatDeltaInput): Prom
     ':wil': state.was_in_last,
     ':ca': state.comeback_awarded,
     ':re': state.recent_events,
+    ':mst': state.marathon_streak_ms,
+    ':ma': state.marathon_awards,
+    ':cha': state.charge_awards,
+    ':sta': state.stampede_awards,
+    ':pwaw': state.pulled_away_awards,
   };
   const setParts = [
     'last_seq = :seq', 'last_heartbeat = :h', 'live_xp = :lx',
@@ -334,6 +391,8 @@ export async function applyHeartbeatDelta(input: ApplyHeartbeatDeltaInput): Prom
     'overtake_awards = :oa', 'lead_take_awards = :lta',
     'was_in_last = :wil', 'comeback_awarded = :ca',
     'recent_events = :re',
+    'marathon_streak_ms = :mst', 'marathon_awards = :ma', 'charge_awards = :cha',
+    'stampede_awards = :sta', 'pulled_away_awards = :pwaw',
   ];
   const removeParts: string[] = [];
   const addParts = ['current_tokens :applied', 'scored_tokens :sapplied'];
@@ -361,6 +420,18 @@ export async function applyHeartbeatDelta(input: ApplyHeartbeatDeltaInput): Prom
   if (state.last_pulled_away_at !== undefined) {
     setParts.push('last_pulled_away_at = :pwa');
     eav[':pwa'] = state.last_pulled_away_at;
+  }
+  if (state.led_since_warmup !== undefined) {
+    setParts.push('led_since_warmup = :lsw');
+    eav[':lsw'] = state.led_since_warmup;
+  }
+  if (state.last_took_lead_at !== undefined) {
+    setParts.push('last_took_lead_at = :ltl');
+    eav[':ltl'] = state.last_took_lead_at;
+  }
+  if (state.rank_at_half !== undefined) {
+    setParts.push('rank_at_half = :rah');
+    eav[':rah'] = state.rank_at_half;
   }
   if (state.last_gap_in_1st !== undefined) {
     setParts.push('last_gap_in_1st = :g');

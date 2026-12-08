@@ -12,6 +12,7 @@ import { CURRENT_CLI_VERSION } from '../helpers/cli-version.js';
 import { putHorseForTest } from '../helpers/horse-seed.js';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { listTrophies } from '../../src/db/trophies.js';
 import type { League, LeagueStanding } from '@token-derby/shared';
 
 function league(org_id: string, over: Partial<League> = {}): League {
@@ -85,6 +86,29 @@ describe('rolloverDueLeague', () => {
     expect(res?.division_names).toEqual(['D1', 'D2', 'D3']);
     // prize marks set on the season-1 rows
     expect((await listSeasonStandings(org, 1)).every(r => r.prize_awarded === true)).toBe(true);
+  });
+
+  it('grants season trophies to each division champion, once', async () => {
+    const org = 'RollTrophy1';
+    await putLeague(league(org, { current_season: 2 }));
+    await ensureLeagueSeason(org, 2);
+    await stampFinalFixtureEnd(org, 2, PAST);
+    const rows: Array<[string, number, string]> = [['a', 1, 'uta'], ['b', 2, 'utb'], ['c', 3, 'utc']];
+    for (const [id, division, u] of rows) {
+      await member(org, u);
+      await putHorseForTest(u, id);
+      await ensureStanding(st(org, { season: 2, division, stable_horse_id: id, horse_name: `H${id}`, user_id: u, points: 10 }));
+      await raced(org, 2, division, id);
+    }
+    expect(await rolloverDueLeague(league(org, { current_season: 2 }), AFTER)).toBe(true);
+    for (const [id, division, u] of rows) {
+      const got = await listTrophies(u);
+      expect(got).toHaveLength(1);
+      expect(got[0]).toMatchObject({
+        kind: 'season', division, org_id: org, season: 2, stable_horse_id: id, horse_name: `H${id}`, at: AFTER.toISOString(),
+      });
+      expect(got[0]!.division_name).toBe(`D${division}`);
+    }
   });
 
   it('re-running after a completed rollover does not double-run (idempotent)', async () => {

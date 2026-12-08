@@ -1,0 +1,36 @@
+@for (s of shelves(); track s.kind) {
+  <section class="shelf" [class]="s.kind">
+    <h2>{{ s.label }}</h2>
+    <div class="case">
+      @for (row of s.rows; track $index) {
+        <ul class="plank">
+          @for (t of row; track t.key) {
+            <li>
+              <button #el type="button" class="item" [style.width.px]="s.itemWidth" [attr.aria-label]="t.label"
+                (pointerenter)="onEnter($event, el, t, s.itemWidth)" (pointerleave)="onLeave($event)"
+                (pointerup)="onTap($event, el, t, s.itemWidth)" (focus)="show(el, t, s.itemWidth)" (blur)="hide()" (keydown.escape)="hide()">
+                <td-trophy [kind]="t.kind" [tier]="t.tier" [scale]="scale()" />
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      @if (s.toggle) {
+        <button type="button" class="more" [attr.aria-expanded]="s.open" (click)="toggle(s.kind)">
+          {{ s.toggle === 'more' ? '+' + s.hidden + ' more' : 'Show less' }}
+        </button>
+      }
+    </div>
+  </section>
+}
+<ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="tipOrigin()!" [cdkConnectedOverlayOpen]="!!tip()"
+  [cdkConnectedOverlayPositions]="positions" [cdkConnectedOverlayScrollStrategy]="scrollStrategy"
+  [cdkConnectedOverlayViewportMargin]="8" cdkConnectedOverlayPanelClass="td-trophy-tip-pane"
+  (positionChange)="onPosition($event)" (detach)="hide()">
+  @if (tip(); as tip) {
+    <div class="tip" role="tooltip" [class.below]="tipBelow()" [style.--arrow]="arrow()">
+      <b>{{ tip.item.title }}</b>
+      @for (line of tip.item.lines; track $index) { <span>{{ line }}</span> }
+    </div>
+  }
+</ng-template>

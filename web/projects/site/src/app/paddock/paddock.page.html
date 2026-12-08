@@ -69,8 +69,30 @@
       }
     </td-panel>
 
-    <td-panel class="trophies" spine="TROPHIES" disabled compact><p class="soon">Coming soon</p></td-panel>
-    <td-panel class="achievements" spine="ACHIEVEMENTS" disabled compact><p class="soon">Coming soon</p></td-panel>
+    <td-panel class="trophies" spine="TROPHIES" compact [link]="['trophies']">
+      @if (ready()?.trophies; as t) {
+        <div class="tro">
+          <p class="summary"><span class="counts">@for (c of trophyCounts(t); track c; let last = $last) {<span class="count-item">{{ c }}</span>@if (!last) { · }}</span> <span class="all">View all →</span></p>
+          @if (t.length) {
+            <td-trophies-latest class="latest" [trophies]="t" />
+          } @else {
+            <p class="empty">No trophies yet. Win a league race!</p>
+          }
+        </div>
+      } @else if (ready()) {
+        <p class="tro-failed">Couldn't load your trophies.</p>
+      }
+    </td-panel>
+    <td-panel class="achievements" spine="ACHIEVEMENTS" compact [link]="['achievements']">
+      @if (ready()?.achievements; as a) {
+        <div class="ach">
+          <p class="summary"><span class="count"><b>{{ a.unlocked }}</b> / {{ a.total }}</span> <span class="all">View all →</span></p>
+          <td-achievements-latest class="latest" [items]="a.latest" />
+        </div>
+      } @else if (ready()) {
+        <p class="ach-failed">Couldn't load your achievements.</p>
+      }
+    </td-panel>
   </main>
 } @else {
   <main class="signin">

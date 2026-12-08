@@ -76,6 +76,14 @@ export type Horse = {
   comeback_awarded?: boolean;
   last_gap_in_1st?: number;
   last_pulled_away_at?: number;
+  marathon_streak_ms?: number;
+  marathon_awards?: number;
+  charge_awards?: number;
+  stampede_awards?: number;
+  pulled_away_awards?: number;
+  led_since_warmup?: boolean;
+  last_took_lead_at?: number;
+  rank_at_half?: number;
   recent_events?: RecentEvent[];
   equipped_hat?: CollectedHat;        // snapshot from stable horse at join time
   // Scored distance — raw tokens passed through the scoring multiplier chain.

@@ -67,10 +67,22 @@ export async function scoreLeagueRace(
     withDivision.push({ h, division });
   }
 
-  // Bucket by division, rank within each by scored distance (join-time
-  // tie-break), award fixed-table points.
-  const buckets = new Map<number, typeof withDivision>();
-  for (const w of withDivision) {
+  const resultDivisions = rankLeagueDivisions(withDivision);
+  for (const d of resultDivisions) {
+    for (const o of d.order) {
+      await addStandingPointsForRound(org_id, season, d.division, o.stable_horse_id, o.points_awarded, o.final_scored_tokens, round);
+    }
+  }
+  return { season, round, divisions: resultDivisions };
+}
+
+// Pure: bucket by division, rank within each by scored distance (join-time
+// tie-break), attach fixed-table points. Ordered top → bottom.
+export function rankLeagueDivisions(
+  entries: { h: FinishedHorse & { stable_horse_id: string }; division: number }[],
+): LeagueRaceResult['divisions'] {
+  const buckets = new Map<number, typeof entries>();
+  for (const w of entries) {
     const arr = buckets.get(w.division) ?? [];
     arr.push(w);
     buckets.set(w.division, arr);
@@ -83,24 +95,17 @@ export async function scoreLeagueRace(
       }
       return new Date(a.h.joined_at).getTime() - new Date(b.h.joined_at).getTime();
     });
-    const order: LeagueRaceResult['divisions'][number]['order'] = [];
-    for (let i = 0; i < bucket.length; i++) {
-      const { h } = bucket[i]!;
-      const points = leaguePoints(i + 1);
-      await addStandingPointsForRound(org_id, season, division, h.stable_horse_id, points, h.final_scored_tokens, round);
-      order.push({
-        position: i + 1,
-        stable_horse_id: h.stable_horse_id,
-        horse_name: h.name,
-        user_name: h.user_name,
-        final_tokens: h.final_tokens,
-        final_scored_tokens: h.final_scored_tokens,
-        points_awarded: points,
-      });
-    }
+    const order = bucket.map(({ h }, i) => ({
+      position: i + 1,
+      stable_horse_id: h.stable_horse_id,
+      horse_name: h.name,
+      user_name: h.user_name,
+      final_tokens: h.final_tokens,
+      final_scored_tokens: h.final_scored_tokens,
+      points_awarded: leaguePoints(i + 1),
+    }));
     resultDivisions.push({ division, order });
   }
-  // Ordered top → bottom for stable webhook output.
   resultDivisions.sort((a, b) => a.division - b.division);
-  return { season, round, divisions: resultDivisions };
+  return resultDivisions;
 }

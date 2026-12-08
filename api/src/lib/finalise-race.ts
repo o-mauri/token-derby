@@ -1,6 +1,6 @@
 import type { Horse, Race, RaceEndedEvent } from '@token-derby/shared';
 import {
-  xpForRaceFinish, raceXpMultiplier, buildSeasonStandings, scoredOf,
+  xpForRaceFinish, raceXpMultiplier, raceLiveDurationMs, buildSeasonStandings, scoredOf,
   MIN_PACE_RACE_MINUTES,
 } from '@token-derby/shared';
 import { listHorses, setHorseFinalTokens, setHorseXpAwarded } from '../db/horses.js';
@@ -13,6 +13,9 @@ import { sendOrgWebhook } from './webhook.js';
 import { sendOrgSlack } from './slack/send.js';
 import { scoreLeagueRace } from './score-league-race.js';
 import { raceResultOf } from './race-result.js';
+import { achievementsLive } from '../achievements/flag.js';
+import { recordRaceAchievements } from '../achievements/on-race-finish.js';
+import { recordRaceTrophies } from '../trophies/record.js';
 import { randomUUID } from 'node:crypto';
 
 export type FinaliseResult = {
@@ -74,13 +77,7 @@ export async function finaliseRace(race: Race, now: Date): Promise<FinaliseResul
   const distinct_jockeys = new Set(
     stamped.map(h => h.user_id).filter((id): id is string => Boolean(id)),
   ).size;
-  const startMs = new Date(race.start_time).getTime();
-  const createdMs = new Date(race.created_at).getTime();
-  const liveStartMs = Math.max(
-    Number.isFinite(startMs) ? startMs : createdMs,
-    Number.isFinite(createdMs) ? createdMs : startMs,
-  );
-  const duration_ms = Math.max(0, now.getTime() - liveStartMs);
+  const duration_ms = raceLiveDurationMs(race, now);
   const xp_multiplier = raceXpMultiplier({ distinct_jockeys, duration_ms });
 
   const finishMs = now.getTime();
@@ -109,6 +106,34 @@ export async function finaliseRace(race: Race, now: Date): Promise<FinaliseResul
   // League fixtures: award division points into the season standings. Idempotent
   // per (horse, round). The returned per-division breakdown feeds the webhook.
   const leagueResult = race.league_id ? await scoreLeagueRace(race, stamped) : null;
+
+  if (leagueResult && race.league_id) {
+    try {
+      const cfg = await getLeague(race.league_id);
+      await recordRaceTrophies({
+        race,
+        org_name: race.organisation_name ?? '',
+        ranked,
+        result: leagueResult,
+        division_names: cfg?.divisions.map((d) => d.name) ?? [],
+        ended_at: now.toISOString(),
+      });
+    } catch (e) {
+      console.error('recordRaceTrophies failed', { race_id: race.race_id, error: e });
+    }
+  }
+
+  if (achievementsLive()) {
+    try {
+      const finished = ranked.map((h, i) => ({ ...h, rank: i + 1 }));
+      await recordRaceAchievements(race, finished, now, {
+        pay_xp: true,
+        league_divisions: leagueResult?.divisions,
+      });
+    } catch (e) {
+      console.error('recordRaceAchievements failed', { race_id: race.race_id, error: e });
+    }
+  }
 
   const result = raceResultOf(stamped, 'finished');
   const ended_at = await setRaceEndedIfAbsent(race.race_id, now.toISOString(), result);

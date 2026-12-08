@@ -83,6 +83,29 @@ export async function listSeasonParticipants(org_id: string, season: number): Pr
   return out;
 }
 
+// Standing rows with their scored_rounds, for reconstructing past race divisions. No name lookup.
+export async function listSeasonStandingRounds(
+  org_id: string, season: number,
+): Promise<(LeagueStanding & { scored_rounds: number[] })[]> {
+  const { pk, skPrefix } = orgLeagueStandingsPrefix(org_id, season);
+  const out: (LeagueStanding & { scored_rounds: number[] })[] = [];
+  let ExclusiveStartKey: Record<string, any> | undefined;
+  do {
+    const res = await ddb.send(new QueryCommand({
+      TableName: TABLE,
+      KeyConditionExpression: 'pk = :pk AND begins_with(sk, :p)',
+      ExpressionAttributeValues: { ':pk': pk, ':p': skPrefix },
+      ExclusiveStartKey,
+    }));
+    for (const it of res.Items ?? []) {
+      const { pk: _pk, sk: _sk, scored_rounds, ...rest } = it;
+      out.push({ ...(rest as LeagueStanding), scored_rounds: [...((scored_rounds as Set<number> | undefined) ?? [])] });
+    }
+    ExclusiveStartKey = res.LastEvaluatedKey;
+  } while (ExclusiveStartKey);
+  return out;
+}
+
 // Create a standing row if absent (a new entrant). No-op when it already exists.
 export async function ensureStanding(s: LeagueStanding): Promise<void> {
   try {

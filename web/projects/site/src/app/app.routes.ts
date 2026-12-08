@@ -53,5 +53,7 @@ export const routes: Routes = [
   { path: 'market', loadChildren: () => import('./market/market.routes').then((m) => m.MARKET_ROUTES) },
   ...previewRoutes,
   { path: 'paddock', loadComponent: () => import('./paddock/paddock.page').then((m) => m.PaddockPage) },
+  { path: 'paddock/trophies', loadComponent: () => import('./paddock/trophies.page').then((m) => m.TrophiesPage) },
+  { path: 'paddock/achievements', loadComponent: () => import('./paddock/achievements.page').then((m) => m.AchievementsPage) },
   { path: '**', loadComponent: () => import('./not-found/not-found.page').then((m) => m.NotFoundPage) },
 ];

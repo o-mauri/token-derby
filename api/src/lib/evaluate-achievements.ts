@@ -16,6 +16,14 @@ export type AchievementState = {
   last_gap_in_1st: number | undefined;
   last_pulled_away_at: number | undefined;
   recent_events: RecentEvent[];
+  marathon_streak_ms: number;
+  marathon_awards: number;
+  charge_awards: number;
+  stampede_awards: number;
+  pulled_away_awards: number;
+  led_since_warmup: boolean | undefined;
+  last_took_lead_at: number | undefined;
+  rank_at_half: number | undefined;
 };
 
 export type EvaluateInput = {
@@ -30,6 +38,8 @@ export type EvaluateInput = {
   total_horses: number;
   second_place_tokens: number | null;
   warm_up_active: boolean;
+  race_start_ms: number;
+  race_end_ms: number;
 };
 
 export type EvaluateOutput = {
@@ -62,15 +72,26 @@ export function evaluateAchievements(inp: EvaluateInput): EvaluateOutput {
     next.racer_streak_ms = 0;
   }
 
+  // Marathon — own streak, reset by a gap longer than the Racer! tick cap.
+  next.marathon_streak_ms = dt > MIDRACE_THRESHOLDS.racer_dt_cap_ms ? 0 : inp.prev.marathon_streak_ms + dt;
+  if (next.marathon_streak_ms >= MIDRACE_THRESHOLDS.marathon_ms) {
+    if (next.marathon_awards < MIDRACE_CAPS.marathon_awards) {
+      const event: RecentEvent = { at: inp.now_ms, name: 'Marathon', xp: MIDRACE_XP.marathon };
+      events.push(event);
+      next.recent_events.push(event);
+      xpDelta += MIDRACE_XP.marathon;
+      next.marathon_awards += 1;
+    }
+    next.marathon_streak_ms = 0;
+  }
+
   // Took the lead! — must run before Overtake!; consumes the 2->1 step.
   const prevRank = inp.prev.last_rank;
   let leadTook = false;
-  if (
-    prevRank !== undefined &&
-    prevRank > 1 &&
-    inp.new_rank === 1 &&
-    next.lead_take_awards < MIDRACE_CAPS.lead_take_awards
-  ) {
+  const tookLead = prevRank !== undefined && prevRank > 1 && inp.new_rank === 1;
+  // Snatched It needs every lead-take, even after the toast/XP cap.
+  if (tookLead) next.last_took_lead_at = inp.now_ms;
+  if (tookLead && next.lead_take_awards < MIDRACE_CAPS.lead_take_awards) {
     const event: RecentEvent = { at: inp.now_ms, name: 'Took the lead!', xp: MIDRACE_XP.took_lead };
     events.push(event);
     next.recent_events.push(event);
@@ -83,6 +104,16 @@ export function evaluateAchievements(inp: EvaluateInput): EvaluateOutput {
   if (prevRank !== undefined) {
     const positionsClimbed = Math.max(0, prevRank - inp.new_rank);
     const countable = Math.max(0, positionsClimbed - (leadTook ? 1 : 0));
+    if (
+      positionsClimbed >= MIDRACE_THRESHOLDS.charge_places &&
+      next.charge_awards < MIDRACE_CAPS.charge_awards
+    ) {
+      const event: RecentEvent = { at: inp.now_ms, name: 'Charge!', xp: MIDRACE_XP.charge };
+      events.push(event);
+      next.recent_events.push(event);
+      xpDelta += MIDRACE_XP.charge;
+      next.charge_awards += 1;
+    }
     const slots = MIDRACE_CAPS.overtake_awards - next.overtake_awards;
     const overtakes = Math.min(countable, slots);
     if (overtakes > 0) {
@@ -125,6 +156,7 @@ export function evaluateAchievements(inp: EvaluateInput): EvaluateOutput {
     next.recent_events.push(event);
     xpDelta += MIDRACE_XP.stampede;
     next.last_stampede_at = inp.now_ms;
+    next.stampede_awards += 1;
   }
 
   // Comeback! — was-in-last + currently in top half. Solo race excluded.
@@ -155,12 +187,20 @@ export function evaluateAchievements(inp: EvaluateInput): EvaluateOutput {
         next.recent_events.push(event);
         xpDelta += MIDRACE_XP.pulled_away;
         next.last_pulled_away_at = inp.now_ms;
+        next.pulled_away_awards += 1;
       }
     }
     next.last_gap_in_1st = gap;
   } else {
     next.last_gap_in_1st = undefined;
   }
+
+  // Led continuously since warm-up ended: decided on the first live beat, then only ever lost.
+  if (inp.prev.led_since_warmup === undefined) next.led_since_warmup = inp.new_rank === 1;
+  else if (inp.prev.led_since_warmup && inp.new_rank !== 1) next.led_since_warmup = false;
+
+  const halfMs = inp.race_start_ms + (inp.race_end_ms - inp.race_start_ms) / 2;
+  if (next.rank_at_half === undefined && inp.now_ms >= halfMs) next.rank_at_half = inp.new_rank;
 
   next.last_rank = inp.new_rank;
   next.live_xp = inp.prev.live_xp + xpDelta;

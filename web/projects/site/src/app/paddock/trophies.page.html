@@ -1,0 +1,36 @@
+<header class="top">
+  <td-crumbs [parts]="[
+    { label: session.signedIn() ? name() : 'Token Derby', link: session.signedIn() ? ['/account'] : ['/'] },
+    { label: 'Paddock', link: ['/paddock'] },
+    { label: 'Trophies' },
+  ]" />
+  <span class="actions">
+    <site-version-switch /><td-theme-picker compact />
+    <a td-button size="sm" routerLink="/paddock">← Paddock</a>
+  </span>
+</header>
+
+@if (!session.signedIn()) {
+  <main class="signin">
+    <p>Sign in to see your trophies</p>
+    <td-google-button [href]="signInHref()" />
+  </main>
+} @else {
+  @switch (load().status) {
+    @case ('loading') {
+      <main class="loading"><td-loader /></main>
+    }
+    @case ('error') {
+      <main class="failed"><p>Couldn't load your trophies.</p><button td-button size="sm" type="button" (click)="reload()">Retry</button></main>
+    }
+    @default {
+      @if (trophies(); as t) {
+        @if (t.length) {
+          <main class="room"><td-trophy-cabinet [trophies]="t" /></main>
+        } @else {
+          <main class="empty"><p>No trophies yet. Win a league race!</p></main>
+        }
+      }
+    }
+  }
+}

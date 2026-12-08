@@ -48,3 +48,11 @@ export function hatCollection(h: StableHorse): HatRow[] {
       return { id: c.id, variant: c.variant ?? 0, name: def?.name ?? c.id, rarity: def?.rarity ?? 'common', equipped: h.equipped_hat === index };
     });
 }
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** The trophy panel's count items, e.g. ["2 titles", "25 race wins", "1 division win"]. */
+export function trophyCounts(trophies: readonly { kind: string }[]): string[] {
+  const n = (kind: string) => trophies.filter((t) => t.kind === kind).length;
+  return [plural(n('season'), 'title', 'titles'), plural(n('race'), 'race win', 'race wins'), plural(n('division'), 'division win', 'division wins')];
+}

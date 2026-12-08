@@ -17,6 +17,8 @@ import { accountFixtureInterceptor } from './account-fixture.interceptor';
 import { cliFixtureInterceptor, previewCliStart } from './cli-fixture.interceptor';
 import { marketFixtureInterceptor, MARKET_PREVIEW_ORG } from './market-fixture.interceptor';
 import { CLI_PREVIEW_START } from '../cli/cli-preview';
+import { paddockFixtureInterceptor } from './paddock-fixture.interceptor';
+import { PaddockApi } from '../paddock/paddock-api';
 
 // Each preview gets its own HttpClient and RaceApi, so the fixtures never reach the real app's requests.
 const race = (path: string): Route => ({
@@ -105,4 +107,20 @@ const market: Route = {
   ],
 };
 
-export const previewRoutes: Routes = [race('preview-race'), race('preview-loader'), race('preview-not-found'), org, home, account, cli, market];
+// The paddock and its achievements and trophies pages over a fake session (?signed=out for the sign-in prompt).
+const paddock: Route = {
+  path: 'preview-paddock',
+  providers: [
+    { provide: SESSION_STORAGE, useFactory: previewAccountStorage },
+    Session,
+    provideHttpClient(withInterceptors([sessionAuth, apiErrors, paddockFixtureInterceptor])),
+    PaddockApi,
+  ],
+  children: [
+    { path: '', loadComponent: () => import('../paddock/paddock.page').then((m) => m.PaddockPage) },
+    { path: 'achievements', loadComponent: () => import('../paddock/achievements.page').then((m) => m.AchievementsPage) },
+    { path: 'trophies', loadComponent: () => import('../paddock/trophies.page').then((m) => m.TrophiesPage) },
+  ],
+};
+
+export const previewRoutes: Routes = [race('preview-race'), race('preview-loader'), race('preview-not-found'), org, home, account, cli, market, paddock];
