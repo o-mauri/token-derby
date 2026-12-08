@@ -15,6 +15,7 @@ import { scoreLeagueRace } from './score-league-race.js';
 import { raceResultOf } from './race-result.js';
 import { achievementsLive } from '../achievements/flag.js';
 import { recordRaceAchievements } from '../achievements/on-race-finish.js';
+import { recordRaceTrophies } from '../trophies/record.js';
 import { randomUUID } from 'node:crypto';
 
 export type FinaliseResult = {
@@ -105,6 +106,22 @@ export async function finaliseRace(race: Race, now: Date): Promise<FinaliseResul
   // League fixtures: award division points into the season standings. Idempotent
   // per (horse, round). The returned per-division breakdown feeds the webhook.
   const leagueResult = race.league_id ? await scoreLeagueRace(race, stamped) : null;
+
+  if (leagueResult && race.league_id) {
+    try {
+      const cfg = await getLeague(race.league_id);
+      await recordRaceTrophies({
+        race,
+        org_name: race.organisation_name ?? '',
+        ranked,
+        result: leagueResult,
+        division_names: cfg?.divisions.map((d) => d.name) ?? [],
+        ended_at: now.toISOString(),
+      });
+    } catch (e) {
+      console.error('recordRaceTrophies failed', { race_id: race.race_id, error: e });
+    }
+  }
 
   if (achievementsLive()) {
     try {

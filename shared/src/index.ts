@@ -26,3 +26,4 @@ export * from './scoring/projection.js';
 export * from './claim-code.js';
 export * from './devices.js';
 export * from './achievements/index.js';
+export * from './trophies.js';

@@ -15,6 +15,7 @@ import { CURRENT_CLI_VERSION } from '../helpers/cli-version.js';
 import { putLeague } from '../../src/db/leagues.js';
 import { listSeasonStandings } from '../../src/db/league-standings.js';
 import type { League } from '@token-derby/shared';
+import { listTrophies } from '../../src/db/trophies.js';
 
 const slackPost = vi.fn(async (..._a: any[]) => ({ ok: true }));
 vi.mock('../../src/lib/slack/client.js', () => ({ postSlackMessage: (...a: any[]) => slackPost(...a) }));
@@ -246,6 +247,58 @@ describe('finaliseRace league scoring', () => {
       points: 20,
       season_tokens: 900,
     });
+  });
+});
+
+describe('finaliseRace trophies', () => {
+  async function leagueOrg(name: string) {
+    const owner = await makeUser(`${name}Owner`);
+    const orgRes: any = await createOrgHandler({
+      version: '2.0', routeKey: 'POST /organisations', rawPath: '/organisations', rawQueryString: '',
+      headers: { 'content-type': 'application/json', 'x-cli-version': CURRENT_CLI_VERSION, 'x-user-id': owner.user_id, 'x-user-token': owner.secret_token },
+      requestContext: {} as any,
+      body: JSON.stringify({ name }),
+      isBase64Encoded: false,
+    });
+    const org_id = JSON.parse(orgRes.body).org_id;
+    await putLeague({
+      org_id,
+      divisions: [{ name: 'Div 1', cap: 10 }, { name: 'Div 2', cap: 10 }, { name: 'Div 3', cap: 10 }],
+      boundaries: [2, 2], races_per_season: 8, weekdays: [1], start_local: '09:00', end_local: '17:00', tz: 'UTC',
+      current_season: 1, status: 'active', created_at: 'c', creator_user_id: owner.user_id, creator_user_name: `${name}Owner`,
+    });
+    return { owner, org_id };
+  }
+
+  it('records race + division trophies for a finalised league race', async () => {
+    const { owner, org_id } = await leagueOrg('FrTrophyOrg1');
+    const horse = makeHorse('TrophyHorse', 900, { user_id: owner.user_id, user_name: 'FrTrophyOrg1Owner' });
+    const race = makeRace({ org_id, organisation_name: 'FrTrophyOrg1', league_id: org_id, league_season: 1, league_round: 2 });
+    await putRace(race, `admin-${race.race_id}`);
+    await putHorse(race.race_id, horse, `tok-${horse.horse_id}`);
+
+    await finaliseRace(race, new Date('2026-12-01T10:00:00.000Z'));
+
+    const trophies = await listTrophies(owner.user_id);
+    expect(trophies.map(t => [t.kind, t.division]).sort()).toEqual([['division', 3], ['race', null]]);
+    expect(trophies[0]).toMatchObject({
+      org_id, org_name: 'FrTrophyOrg1', season: 1, round: 2, race_id: race.race_id,
+      stable_horse_id: horse.stable_horse_id, horse_name: 'TrophyHorse', at: '2026-12-01T10:00:00.000Z',
+    });
+    const div = trophies.find(t => t.kind === 'division')!;
+    expect(div.division_name).toBe('Div 3');
+
+    await finaliseRace({ ...race }, new Date('2026-12-01T11:00:00.000Z'));
+    expect(await listTrophies(owner.user_id)).toHaveLength(2);
+  });
+
+  it('writes no trophies for a non-league race', async () => {
+    const horse = makeHorse('PlainHorse', 500);
+    const race = makeRace();
+    await putRace(race, `admin-${race.race_id}`);
+    await putHorse(race.race_id, horse, `tok-${horse.horse_id}`);
+    await finaliseRace(race, new Date());
+    expect(await listTrophies(horse.user_id!)).toEqual([]);
   });
 });
 
