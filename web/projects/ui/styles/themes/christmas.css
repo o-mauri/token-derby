@@ -1,0 +1,13 @@
+:root[data-theme="christmas"] {
+  --td-surface: #0a1712;
+  --td-surface-raised: #12281e;
+  --td-text: #f4efe2;
+  --td-text-muted: #93a898;
+  --td-accent: #e0393e;
+  --td-border: #1f3d2e;
+  --td-track-lane: #5d4a3e;
+  --td-track-rail: #ffffff;
+  --td-track-label: #0f2219;
+  --td-live: #7ee08f;
+  --td-highlight: #f2c14e;
+}
