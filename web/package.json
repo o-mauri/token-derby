@@ -1,6 +1,6 @@
 {
   "name": "@token-derby/web",
-  "version": "0.20.0",
+  "version": "0.22.1",
   "scripts": {
     "ng": "ng",
     "prebuild": "npm run build --workspace=@token-derby/shared",

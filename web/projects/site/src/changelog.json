@@ -1,5 +1,39 @@
 [
   {
+    "version": "4.3.0",
+    "date": "2026-12-08",
+    "component": "cli",
+    "changes": [
+      "download hat catalogue from api"
+    ]
+  },
+  {
+    "version": "0.22.1",
+    "date": "2026-12-08",
+    "component": "site",
+    "changes": [
+      "hat catalogue download endpoint for cli"
+    ]
+  },
+  {
+    "version": "0.22.0",
+    "date": "2026-12-08",
+    "component": "site",
+    "changes": [
+      "christmas theme and hats"
+    ]
+  },
+  {
+    "version": "0.21.0",
+    "date": "2026-12-08",
+    "component": "site",
+    "changes": [
+      "remove site v1",
+      "remove site version selector + \"try v2 version popup\"",
+      "angular site live for all users"
+    ]
+  },
+  {
     "version": "0.20.0",
     "date": "2026-11-17",
     "component": "site",
