@@ -58,8 +58,8 @@ export const HATS: Hat[] = [
   // so the inset motif shifts colour while the cap body stays a static rust brown.
   // The body colour is kept out of the frame list so the motif never merges into it.
   { id: 'contributor_cap', name: "Contributor Cap", rarity: 'legendary', width: 11, anchor_x: 23, rows: ['.....Q.....','....QQQ....','...QQQQQ...','..QAAAQQQ..','..QQAQQQQ..','.QQQAQAAQQ.','.QQQAQAQAQ.','.QQQQQAQAQ.','.QQQQQAAQQ.','.QQQQQQQQQ.'], colors: { A: '#21138b', Q: '#6f2801' }, animation: { type: 'cycle', frames: ['#FF8C42','#E0457B','#8B5CF6','#3B82F6','#22D3EE','#34D399','#A3E635','#FBBF24'], fps: 6 }, rollable: false },
-  // ── LIMITED (6) ────────────────────────────────────────────────────────
-  // London series. Claim-only by construction: limited is absent from
+  // ── LIMITED (10) ────────────────────────────────────────────────────────
+  // London and Christmas series. Claim-only by construction: limited is absent from
   // TIER_WEIGHTS, so no roll can reach this tier.
   { id: 'bearskin', name: "Bearskin", rarity: 'limited', width: 11, anchor_x: 23, rows: ['...CCCCC.Q.','..CAAAAACQ.','..AAAAAACQ.','..AAAAAAAQ.','..AAAAAAA..','..AAAAAAA..','..AAAAAAA..','..AAAAAAA..','..DDDDDDD..','..AAAAAAA..'], variants: [{ A: '#23232A', Q: '#C8102E', C: '#15151A', D: '#FFD300' }], rollable: false },
   { id: 'roundel_cap', name: "Roundel Cap", rarity: 'limited', width: 11, anchor_x: 23, rows: ['...........','..AAAAAA...','.AAAAAAAA..','.AAQQQQQAA.','.AAQDDDQAA.','.AFFFFFFFA.','.AAQDDDQAA.','.AAQQQQQAA.','.AAAAAAAAA.','.FFFFFFFFFF'], variants: [{ A: '#0B3B8C', Q: '#E32017', C: '#1050B8', D: '#F4F1E8', F: '#072A66' }], rollable: false },
@@ -67,4 +67,9 @@ export const HATS: Hat[] = [
   { id: 'crown_jewels', name: "Crown Jewels", rarity: 'limited', width: 11, anchor_x: 23, rows: ['...........','....QQQ....','.....Q.....','..QQ.Q.QQ..','.Q..QQQ..Q.','.QCCCQCCCQ.','.QCCCQCCCQ.','.QQCCQCCQQ.','..QQQQQQQ..','..AAAAAAA..'], variants: [{ A: '#f5f5f5', Q: '#ffd700', C: '#5d0a8a' }], rollable: false },
   { id: 'black_cab', name: "Black Cab", rarity: 'limited', width: 11, anchor_x: 22, rows: ['...........','....CCC....','..AAAAAA...','..AQQAQA...','.AAQQAQAAA.','.AAAAAAAAAF','AAAAAAAAAAF','ADDAAAADDA.','.DD....DD..','...........'], variants: [{ A: '#141416', Q: '#8FB8D8', C: '#F5C518', D: '#3A3A40', F: '#D9DDE3' }], rollable: false },
   { id: 'london_bus', name: "London Bus", rarity: 'limited', width: 11, anchor_x: 22, rows: ['...........','...........','.AAAAAAAAAA','AAAAAAAAAAA','ACCCACCCAAC','AAAAAAAAACC','ACCCACCCACC','AAAAAAAAAAA','AQQAAAAAQQA','.QQ.....QQ.'], variants: [{ A: '#e32402', Q: '#0d0c0c', C: '#dcaf09' }], rollable: false },
+  // Christmas series: the baubles on the tree are channel A, so they cycle.
+  { id: 'santa_hat', name: "Santa Hat", rarity: 'limited', width: 11, anchor_x: 23, rows: ['...........','...........','......AAAA.','.....AAAAAA','....AAAA.QQ','....AAAA.QQ','...AAAAAA..','..AAAAAAAA.','.QQQQQQQQQ.','.QQQQQQQQQ.'], variants: [{ A: '#d42a2a', Q: '#ffffff' }], rollable: false },
+  { id: 'reindeer_antlers', name: "Reindeer Antlers", rarity: 'limited', width: 11, anchor_x: 23, rows: ['A.A.....A.A','A.A.....A.A','.AA.A.A.AA.','..AAA.AAA..','...A...A...','...A...A...','...A...A...','...A...A...','..QQQQQQQ..','..QQQQQQQ..'], variants: [{ A: '#8a5a2b', Q: '#d42a2a' }], rollable: false },
+  { id: 'elf_hat', name: "Elf Hat", rarity: 'limited', width: 11, anchor_x: 23, rows: ['........QQ.','.......AQQ.','......AA...','.....AAA...','.....AAAA..','....AAAAA..','...AAAAAA..','...AAAAAAA.','..CCCCCCCC.','..CQCQCQCC.'], variants: [{ A: '#2e9b4a', Q: '#ffd54d', C: '#d42a2a' }], rollable: false },
+  { id: 'christmas_tree', name: "Christmas Tree", rarity: 'limited', width: 11, anchor_x: 23, rows: ['.....Q.....','....QQQ....','.....C.....','....CAC....','...CCCCC...','..CACCCAC..','..CCCCCCC..','.CCACCCACC.','.CCCCACCCC.','....DDD....'], colors: { A: '#ff4d4d', Q: '#ffd54d', C: '#1f7a3a', D: '#6b4226' }, animation: { type: 'cycle', frames: ['#ff4d4d','#ffd54d','#4dd2ff','#7dff6a'], fps: 4 }, rollable: false },
 ];

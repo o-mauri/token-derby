@@ -1,7 +1,7 @@
 // Ported from the old site's .rain-backdrop and London body::before. Every fall is a
 // transform so each layer rasterises once; the race pauses it all when it finishes.
 :host { display: contents; }
-.fog, .rain { display: none; }
+.fog, .rain, .snow { display: none; }
 
 // London fog drifts in front of the page, kept faint so text keeps its contrast.
 :host-context(:root[data-theme="london"]) .fog {
@@ -62,7 +62,34 @@
   &:nth-child(3) { top: -840px; background-size: 420px 840px; background-position: 30px 0; }
 }
 
+// Christmas snow falls in front like London's rain: three depths, faint enough for text.
+:host-context(:root[data-theme="christmas"]) .snow {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.6;
+}
+// A tile of headroom above each layer, so falling one tile loops seamlessly.
+:host-context(:root[data-theme="christmas"]) .snow > i {
+  position: absolute;
+  inset: auto -40px 0;
+  background: url('/img/christmas-snow.svg') repeat;
+  // Whole-number scales keep the flakes crisp: far 1x, mid 2x, near 3x.
+  &:nth-child(1) { top: -640px; background-size: 320px 640px; background-position: 0 0; }
+  &:nth-child(2) { top: -320px; background-size: 160px 320px; background-position: 50px 0; opacity: 0.6; }
+  &:nth-child(3) { top: -960px; background-size: 480px 960px; background-position: 130px 0; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  :host-context(:root[data-theme="christmas"]) {
+    .snow { animation: snow-sway 9s ease-in-out infinite alternate; }
+    .snow > i:nth-child(1) { animation: snow-fall-1 22s linear infinite; }
+    .snow > i:nth-child(2) { animation: snow-fall-2 18s linear infinite; }
+    .snow > i:nth-child(3) { animation: snow-fall-3 20s linear infinite; }
+  }
   :host-context(:root[data-theme="london"]) {
     .fog { animation: fog-drift 90s linear infinite; }
     .rain > i:nth-child(1) { animation: london-fall-1 0.9s linear infinite; }
@@ -78,7 +105,7 @@
 }
 
 // The page stops moving once the race is over.
-:host-context(:root:has([data-race-state="finished"])) :is(.fog, .rain, .rain > i) {
+:host-context(:root:has([data-race-state="finished"])) :is(.fog, .rain, .rain > i, .snow, .snow > i) {
   animation-play-state: paused;
 }
 
@@ -86,6 +113,10 @@
 @keyframes london-fall-1 { to { transform: translate3d(-120px, 480px, 0); } }
 @keyframes london-fall-2 { to { transform: translate3d(-84px, 336px, 0); } }
 @keyframes london-fall-3 { to { transform: translate3d(-168px, 672px, 0); } }
+@keyframes snow-sway { from { transform: translateX(-18px); } to { transform: translateX(18px); } }
+@keyframes snow-fall-1 { to { transform: translate3d(0, 640px, 0); } }
+@keyframes snow-fall-2 { to { transform: translate3d(0, 320px, 0); } }
+@keyframes snow-fall-3 { to { transform: translate3d(0, 960px, 0); } }
 @keyframes matrix-fall-1 { to { transform: translate3d(0, 600px, 0); } }
 @keyframes matrix-fall-2 { to { transform: translate3d(0, 420px, 0); } }
 @keyframes matrix-fall-3 { to { transform: translate3d(0, 840px, 0); } }

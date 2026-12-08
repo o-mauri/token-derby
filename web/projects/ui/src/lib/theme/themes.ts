@@ -4,6 +4,7 @@ export type ThemeId =
   | 'turf'
   | 'photo'
   | 'london'
+  | 'christmas'
   | 'chromatic'
   | 'phosphor'
   | 'matrix';
@@ -17,6 +18,7 @@ export const THEMES: readonly Theme[] = [
   { id: 'turf', label: 'Turf' },
   { id: 'photo', label: 'Photo Finish' },
   { id: 'london', label: 'London' },
+  { id: 'christmas', label: 'Christmas' },
   { id: 'chromatic', label: 'Chromatic Circuit' },
   { id: 'phosphor', label: 'Phosphor' },
   { id: 'matrix', label: 'Matrix' },
@@ -28,7 +30,7 @@ export type EventTheme = { id: ThemeId; tag: string };
 
 /** A themed event flips every browser to `id` once per new `tag`. Mirrored by
  *  the pre-paint script in each app's index.html. */
-export const EVENT_THEME: EventTheme | null = { id: 'derby', tag: '2026-09-derby-reset' };
+export const EVENT_THEME: EventTheme | null = { id: 'christmas', tag: '2026-12-christmas' };
 
 export const THEME_STORAGE_KEY = 'td_theme';
 export const EVENT_STORAGE_KEY = 'td_theme_event';

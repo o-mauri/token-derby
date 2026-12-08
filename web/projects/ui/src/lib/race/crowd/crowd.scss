@@ -90,6 +90,49 @@
   to { transform: translateX(100vw); }
 }
 
+// Christmas: a night sky with stars, and snow-capped pines strung with lights behind the crowd.
+// The art is drawn at 1x and shown at 2x; every layer sits on one ground line.
+:host-context([data-theme="christmas"]) {
+  --city-h: 100px;
+  --city-ground: calc(var(--tile) - 10px);
+
+  height: calc(var(--tile) + var(--city-h));
+  align-items: flex-end;
+  position: relative;
+  z-index: 0;
+  background-image:
+    url('/img/christmas-pines.svg'),
+    url('/img/christmas-pines-far.svg'),
+    url('/img/christmas-stars.svg');
+  background-repeat: repeat-x;
+  background-position: left 0 bottom var(--city-ground), left 50px bottom var(--city-ground), left 0 top 0;
+  background-size: 240px var(--city-h), 160px 60px, 320px 100px;
+
+  .cap, .person { height: var(--tile); }
+
+  // The pines' lights, on their own layer so they can twinkle.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url('/img/christmas-pine-lights.svg') repeat-x left 0 bottom var(--city-ground) / 240px var(--city-h);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :host-context([data-theme="christmas"])::after { animation: christmas-pine-twinkle 3.2s steps(1) infinite; }
+}
+
+:host-context([data-theme="christmas"]):host(.paused)::after { animation-play-state: paused; }
+
+@keyframes christmas-pine-twinkle {
+  0%, 100% { opacity: 1; }
+  35% { opacity: 0.4; }
+  70% { opacity: 0.75; }
+}
+
 // Phosphor and Matrix: the sprites' baked-in shirt colours, tinted green to match the CRT.
 :host-context(:root:is([data-theme="phosphor"], [data-theme="matrix"])) {
   filter: grayscale(1) sepia(1) hue-rotate(75deg) saturate(2.4) brightness(0.85);
