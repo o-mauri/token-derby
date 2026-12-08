@@ -10,4 +10,10 @@ describe('ThemeBackdrop', () => {
     expect(host.querySelector('.fog')).not.toBeNull();
     expect(host.querySelectorAll('.rain > i').length).toBe(3);
   });
+
+  it('renders three snow layers', () => {
+    const fixture = TestBed.createComponent(ThemeBackdrop);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.snow > i').length).toBe(3);
+  });
 });
