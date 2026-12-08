@@ -3,6 +3,7 @@ import * as cdk from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
 import { TokenDerbyStack } from '../lib/token-derby-stack';
 import { CONFIG } from '../lib/env-config';
+import { SPA_REWRITE_CODE } from '../lib/spa-rewrite';
 
 // A synthetic account: cdk.context.json is gitignored, so the cached hosted-zone
 // answer cannot be relied on. Priming the same key keeps synthesis offline.
@@ -316,22 +317,22 @@ describe('domains', () => {
 
 });
 
-describe('v2 opt-in wiring', () => {
+describe('site deployment', () => {
   let prod: Template;
   beforeAll(() => { prod = synth(); });
 
-  it('deploys the v2 site under v2/ and keeps v1 from pruning it', () => {
-    const deployments = prod.findResources('Custom::CDKBucketDeployment');
-    const props = Object.values(deployments).map((d) => (d as { Properties: Record<string, unknown> }).Properties);
-    expect(props.some((p) => p['DestinationBucketKeyPrefix'] === 'v2/')).toBe(true);
-    expect(props.some((p) => JSON.stringify(p['Exclude'] ?? []).includes('v2/*'))).toBe(true);
+  it('deploys the web site build to the bucket root', () => {
+    const props = Object.values(prod.findResources('Custom::CDKBucketDeployment'))
+      .map((d) => (d as { Properties: Record<string, unknown> }).Properties);
+    expect(props.some((p) => p['DestinationBucketKeyPrefix'] !== undefined)).toBe(false);
+    expect(props.some((p) => p['Exclude'] !== undefined)).toBe(false);
   });
 
-  it('gives the app distribution the version-switching rewrite and admin the plain one', () => {
+  it('serves every host with the plain SPA rewrite, no version switching', () => {
     const fns = Object.values(prod.findResources('AWS::CloudFront::Function'))
       .map((f) => (f as { Properties: { FunctionCode: string } }).Properties.FunctionCode);
-    expect(fns.some((c) => c.includes('td_site'))).toBe(true);
-    expect(fns.some((c) => !c.includes('td_site') && c.includes("'/index.html'"))).toBe(true);
+    expect(fns.some((c) => c.includes('td_site'))).toBe(false);
+    expect(fns.filter((c) => c === SPA_REWRITE_CODE).length).toBe(1);
   });
 });
 

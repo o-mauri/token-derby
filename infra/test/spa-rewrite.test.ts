@@ -12,10 +12,11 @@ const handler = new Function(`${SPA_REWRITE_CODE}; return handler;`)() as
 
 const rewrite = (uri: string): string => handler({ request: { uri } }).uri;
 
-/** Mirrors the routes in site/src/route.ts — keep in step when adding one. */
+/** A sample of the site's routes (web/projects/site/src/app/app.routes.ts). */
 const SPA_ROUTES = [
   '/', '/race/ABC123', '/org/acme', '/org/acme/live',
   '/catalog', '/about', '/privacy', '/org-manager', '/cli', '/link',
+  '/paddock', '/market', '/org/acme/league', '/account',
 ];
 
 function filesIn(dir: string): string[] {
@@ -39,7 +40,7 @@ describe('SPA rewrite function', () => {
   });
 
   const DISTS = {
-    site: path.resolve(__dirname, '..', '..', 'site', 'dist'),
+    site: path.resolve(__dirname, '..', '..', 'web', 'dist', 'site', 'browser'),
     admin: path.resolve(__dirname, '..', '..', 'web', 'dist', 'admin', 'browser'),
   } as const;
   for (const [app, dist] of Object.entries(DISTS)) {
