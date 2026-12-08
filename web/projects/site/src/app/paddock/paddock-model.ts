@@ -51,7 +51,7 @@ export function hatCollection(h: StableHorse): HatRow[] {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** The trophy panel's counts line, e.g. "2 titles · 25 race wins · 1 division win". */
+/** The trophy panel's count items, e.g. ["2 titles", "25 race wins", "1 division win"]. */
 export function trophyCounts(trophies: readonly { kind: string }[]): string[] {
   const n = (kind: string) => trophies.filter((t) => t.kind === kind).length;
   return [plural(n('season'), 'title', 'titles'), plural(n('race'), 'race win', 'race wins'), plural(n('division'), 'division win', 'division wins')];
