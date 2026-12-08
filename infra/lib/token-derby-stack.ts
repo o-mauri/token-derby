@@ -263,6 +263,7 @@ export class TokenDerbyStack extends cdk.Stack {
     const updateStableHorseFn = makeFn('UpdateStableHorseFn', 'update-stable-horse');
     const deleteStableHorseFn = makeFn('DeleteStableHorseFn', 'delete-stable-horse');
     const getAchievementsFn = makeFn('GetAchievementsFn', 'get-achievements');
+    const getTrophiesFn = makeFn('GetTrophiesFn', 'get-trophies');
     const rollHatFn = makeFn('RollHatFn', 'roll-hat');
     const equipHatFn = makeFn('EquipHatFn', 'equip-hat');
 
@@ -435,6 +436,7 @@ export class TokenDerbyStack extends cdk.Stack {
     httpApi.addRoutes({ path: '/api/jockey/me', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('GetJockeyInt', getJockeyFn) });
     httpApi.addRoutes({ path: '/api/jockey/me', methods: [HttpMethod.PUT], integration: new HttpLambdaIntegration('UpdateJockeyInt', updateJockeyFn) });
     httpApi.addRoutes({ path: '/api/jockey/me/achievements', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('GetAchievementsInt', getAchievementsFn) });
+    httpApi.addRoutes({ path: '/api/jockey/me/trophies', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('GetTrophiesInt', getTrophiesFn) });
     httpApi.addRoutes({ path: '/api/jockey/me/horses', methods: [HttpMethod.GET], integration: new HttpLambdaIntegration('ListStableInt', listStableFn) });
     httpApi.addRoutes({ path: '/api/jockey/me/horses', methods: [HttpMethod.POST], integration: new HttpLambdaIntegration('CreateStableHorseInt', createStableHorseFn) });
     httpApi.addRoutes({ path: '/api/jockey/me/horses/{stable_horse_id}', methods: [HttpMethod.PUT], integration: new HttpLambdaIntegration('UpdateStableHorseInt', updateStableHorseFn) });
