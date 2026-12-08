@@ -4,14 +4,14 @@ import { isAnimatedHat, variantCount, HAT_CHANNELS } from '../src/hat-shape.js';
 import type { Hat } from '../src/types.js';
 
 describe('HATS catalog', () => {
-  it('contains exactly 46 hats', () => {
-    expect(HATS).toHaveLength(46);
+  it('contains exactly 50 hats', () => {
+    expect(HATS).toHaveLength(50);
   });
 
   it('has the expected rarity counts', () => {
     const counts = { common: 0, rare: 0, epic: 0, legendary: 0, limited: 0 };
     for (const h of HATS) counts[h.rarity]++;
-    expect(counts).toEqual({ common: 18, rare: 10, epic: 6, legendary: 6, limited: 6 });
+    expect(counts).toEqual({ common: 18, rare: 10, epic: 6, legendary: 6, limited: 10 });
   });
 
   it('every hat is 11×10 with width 11', () => {
@@ -65,6 +65,7 @@ describe('HATS catalog', () => {
     expect(HATS.filter(h => !h.rollable).map(h => h.id)).toEqual([
       'contributor_cap',
       'bearskin', 'roundel_cap', 'union_topper', 'crown_jewels', 'black_cab', 'london_bus',
+      'santa_hat', 'reindeer_antlers', 'elf_hat', 'christmas_tree',
     ]);
   });
 
@@ -141,9 +142,10 @@ describe('row characters resolve to a declared colour', () => {
 describe('limited edition roster', () => {
   const limited = HATS.filter(h => h.rarity === 'limited');
 
-  it('is the London series, every one claim-only', () => {
+  it('is the London and Christmas series, every one claim-only', () => {
     expect(limited.map(h => h.id)).toEqual([
       'bearskin', 'roundel_cap', 'union_topper', 'crown_jewels', 'black_cab', 'london_bus',
+      'santa_hat', 'reindeer_antlers', 'elf_hat', 'christmas_tree',
     ]);
     for (const h of limited) expect(h.rollable, `${h.id} must not be rollable`).toBe(false);
   });
@@ -153,5 +155,27 @@ describe('limited edition roster', () => {
       if (isAnimatedHat(h)) continue;
       expect(h.variants.length, `${h.id} has ${h.variants.length} variants`).toBe(1);
     }
+  });
+});
+
+describe('Christmas series', () => {
+  const ids = ['santa_hat', 'reindeer_antlers', 'elf_hat', 'christmas_tree'];
+
+  it('ships the Christmas series', () => {
+    for (const id of ids) {
+      const h = HATS.find(x => x.id === id);
+      expect(h, id).toBeDefined();
+      expect(h!.rarity).toBe('limited');
+      expect(h!.rollable).toBe(false);
+      expect(h!.anchor_x).toBe(23);
+      expect(h!.rows).toHaveLength(10);
+      for (const row of h!.rows) expect(row).toHaveLength(11);
+    }
+  });
+
+  it('cycles the tree baubles through the four light colours', () => {
+    const tree = HATS.find(x => x.id === 'christmas_tree')!;
+    expect(isAnimatedHat(tree)).toBe(true);
+    if (isAnimatedHat(tree)) expect(tree.animation.frames).toEqual(['#ff4d4d', '#ffd54d', '#4dd2ff', '#7dff6a']);
   });
 });
