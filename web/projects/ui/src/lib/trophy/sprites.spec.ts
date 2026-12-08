@@ -2,7 +2,7 @@ import { paintTrophy, spritePixels, trophySprite, type TrophySprite } from './sp
 
 // Sizes of the art reference's sprites after cropping.
 const SIZES: Record<TrophySprite, [number, number]> = {
-  season1: [30, 36], season2: [30, 33], season3: [30, 27], race: [21, 27], div1: [23, 23], div2: [21, 25], div3: [19, 21],
+  season1: [30, 36], season2: [30, 33], season3: [30, 27], race: [21, 27], div1: [23, 23], div2: [21, 25], div3: [19, 18],
 };
 
 describe('trophy sprites', () => {
@@ -25,6 +25,13 @@ describe('trophy sprites', () => {
     }
   });
 
+  it('ends every design on its base, so each one stands on the shelf', () => {
+    for (const key of Object.keys(SIZES) as TrophySprite[]) {
+      const s = spritePixels(key);
+      expect(s.px.slice((s.h - 1) * s.w).some(Boolean), key).toBe(true);
+    }
+  });
+
   it('keeps the art palette: a gold statue on a marble plinth, a gold horseshoe on stone', () => {
     const s1 = spritePixels('season1');
     expect(s1.px).toContain('#ffd34d');
@@ -43,7 +50,7 @@ describe('trophy sprites', () => {
     }) as unknown as CanvasRenderingContext2D);
     const canvas = document.createElement('canvas');
     paintTrophy(canvas, 'division', 3);
-    expect([canvas.width, canvas.height]).toEqual([19, 21]);
+    expect([canvas.width, canvas.height]).toEqual([19, 18]);
     const img = put.mock.calls[0]![0] as ImageData;
     const { px } = spritePixels('div3');
     const i = px.findIndex(Boolean);

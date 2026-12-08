@@ -185,7 +185,7 @@ const DRAW: Record<'race' | 'div1' | 'div2' | 'div3', () => Grid> = {
   },
   // Lower-division race win: plain bronze cup with small ear handles.
   div3() {
-    const g = new Grid(19, 21), s = shape(19, 21);
+    const g = new Grid(19, 18), s = shape(19, 18);
     [5, 5, 5, 5, 4, 4, 3, 2, 1].forEach((hw, i) => s.row(i, hw));
     s.dot(6, 1).dot(7, 1).dot(7, 2).dot(7, 3).dot(6, 4).dot(6, 5);
     s.row(9, 0).row(10, 0).row(11, 0).row(12, 1).row(13, 2);
