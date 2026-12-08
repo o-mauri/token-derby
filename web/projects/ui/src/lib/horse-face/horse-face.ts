@@ -1,15 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { FACE_COLOR, FACE_ROWS } from '@token-derby/shared';
 
-// Small pixel horse head, cropped from the race sprite (cols 24-31, rows 2-7). The site's logo mark.
-export const FACE_ROWS: readonly string[] = [
-  '..MMM...', '..MMM...', '.MBBEBB.', '.MBBEBB.', 'MBBBBBBB', 'MBBBBBBB', 'MBBB....', 'MBBB....', 'BB......', 'BB......',
-];
+export { FACE_ROWS };
 
 /** Face colours; same keys as a horse's own colours, so a horse's `colors` can be passed straight in. */
 export type HorseFaceColors = { body?: string; mane?: string; eye?: string };
 
-// The logo's own colours: brown face, cream mane (pops against black), dark eye.
-const DEFAULTS = { body: '#8B4513', mane: '#f5e9d3', eye: '#000000' };
+const DEFAULTS = { body: FACE_COLOR['B']!, mane: FACE_COLOR['M']!, eye: FACE_COLOR['E']! };
 const PART: Record<string, string> = { B: 'var(--face-body)', M: 'var(--face-mane)', E: 'var(--face-eye)' };
 const PIXELS = FACE_ROWS.flatMap((row, y) => [...row].flatMap((c, x) => (PART[c] ? [{ x, y, fill: PART[c]! }] : [])));
 

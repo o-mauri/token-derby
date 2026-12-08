@@ -7,8 +7,6 @@
     "api",
     "infra",
     "cli",
-    "site",
-    "admin",
     "web"
   ],
   "engines": {

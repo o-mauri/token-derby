@@ -12,7 +12,7 @@ PNG/JPG/BMP no larger than 1MB and recommends 120x120.
 | `gen-logo.mjs` | Regenerates all three |
 
 The pixel art is not duplicated here. `gen-logo.mjs` imports `FACE_ROWS` and
-`COLOR` from `site/src/horse-face.ts` — the one place either is defined — so the
+`FACE_COLOR` from `shared/src/horse-face.ts` — the one place either is defined — so the
 logo and the site header cannot drift apart. If the horse changes there, re-run
 this rather than editing a PNG:
 
