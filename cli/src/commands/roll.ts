@@ -1,6 +1,7 @@
 import React from 'react';
 import { render } from 'ink';
-import { levelFromXp, hatById, isAnimatedHat } from '@token-derby/shared';
+import { levelFromXp, isAnimatedHat } from '@token-derby/shared';
+import { loadHatCatalog, type HatCatalog } from '../hats/catalog.js';
 import type { StableHorse } from '@token-derby/shared';
 import { ApiError } from '../api/client.js';
 import { listStable, rollHat, equipHat } from '../api/endpoints.js';
@@ -72,6 +73,7 @@ export async function rollCommand(args: string[] = []): Promise<number> {
   }
   if (!picked) { console.log('Cancelled.'); return 0; }
   let chosen: StableHorse = picked;
+  let catalog: HatCatalog | undefined;
 
   while (true) {
     let result;
@@ -84,6 +86,10 @@ export async function rollCommand(args: string[] = []): Promise<number> {
       }
       throw e;
     }
+
+    // Loaded after the first roll lands, so a refused roll costs no fetch.
+    catalog ??= await loadHatCatalog();
+    const hatById = catalog.byId;
 
     // Build a tier-agnostic outcome shape for RollReveal. The closed box is
     // the same colour for every outcome — rarity only reveals during the

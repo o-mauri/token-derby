@@ -144,3 +144,19 @@ describe('HorseCreator', () => {
     expect(lastFrame()).toContain('Name required');
   });
 });
+
+describe('HorseCreator with the live hat catalogue', () => {
+  it('names a hat the CLI was built without', async () => {
+    const { liveCatalog } = await import('../hats/snow-globe.js');
+    const { lastFrame } = render(
+      <HorseCreator
+        onSubmit={() => {}} onCancel={() => {}}
+        hats={[{ id: 'snow_globe', obtained_at: '2026-12-08T00:00:00Z' }]}
+        initialEquipped={0}
+        hatLookup={liveCatalog().byId}
+      />,
+    );
+    await tick();
+    expect(lastFrame()).toContain('Snow Globe');
+  });
+});

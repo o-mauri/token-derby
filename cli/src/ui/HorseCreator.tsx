@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import TextInput from 'ink-text-input';
 import type { CollectedHat, HorseColors } from '@token-derby/shared';
-import { hatById, isAnimatedHat } from '@token-derby/shared';
+import { hatById as bundledHatById, isAnimatedHat, type Hat } from '@token-derby/shared';
 import { HorseSprite } from './HorseSprite.js';
 import { AnimatedHorseSprite } from './AnimatedHorseSprite.js';
 import { MAIN_SPRITE } from './sprite.js';
@@ -20,6 +20,8 @@ type Props = {
   // When provided (and non-empty), shows a "Hat" row alongside the colors.
   hats?: CollectedHat[];
   initialEquipped?: HatChoice;
+  // Resolves hat ids; the live catalogue knows hats newer than this build.
+  hatLookup?: (id: string) => Hat | undefined;
 };
 
 type Row = { kind: 'color'; slot: Slot } | { kind: 'hat' };
@@ -33,6 +35,7 @@ export function HorseCreator({
   initialLevel,
   hats,
   initialEquipped,
+  hatLookup = bundledHatById,
 }: Props) {
   const [colors, setColors] = useState<HorseColors>(initialColors ?? defaultColors());
   const [hatChoice, setHatChoice] = useState<HatChoice>(initialEquipped ?? null);
@@ -96,7 +99,7 @@ export function HorseCreator({
   const previewHat = hatRowEnabled && hatChoice !== null && hats
     ? hats[hatChoice]
     : undefined;
-  const previewHatDef = previewHat ? hatById(previewHat.id) : undefined;
+  const previewHatDef = previewHat ? hatLookup(previewHat.id) : undefined;
 
   return (
     <Box flexDirection="column">
@@ -129,7 +132,7 @@ export function HorseCreator({
           }
           return (
             <Text key="hat">
-              {cursor} {'hat'.padEnd(7)} {renderHatLabel(hats, hatChoice, initialEquipped ?? null)}
+              {cursor} {'hat'.padEnd(7)} {renderHatLabel(hats, hatChoice, initialEquipped ?? null, hatLookup)}
             </Text>
           );
         })}
@@ -156,6 +159,7 @@ function renderHatLabel(
   hats: CollectedHat[] | undefined,
   hatChoice: HatChoice,
   initialEquipped: HatChoice,
+  hatLookup: (id: string) => Hat | undefined,
 ): React.ReactNode {
   if (!hats || hats.length === 0) return <Text dimColor>none</Text>;
   if (hatChoice === null) {
@@ -164,7 +168,7 @@ function renderHatLabel(
   }
   const collected = hats[hatChoice];
   if (!collected) return <Text dimColor>?</Text>;
-  const hat = hatById(collected.id);
+  const hat = hatLookup(collected.id);
   const name = hat?.name ?? collected.id;
   const variantSuffix = hat && !isAnimatedHat(hat) && collected.variant !== undefined
     ? ` #${collected.variant + 1}`
