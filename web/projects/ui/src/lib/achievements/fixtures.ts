@@ -4,11 +4,11 @@ const base = { repeatable: false, locked: false, dateLabel: null, progressPct: n
 
 /** Sample items for specs and stories. */
 export const SAMPLE_FAMILY: BadgeItem[] = [
-  { ...base, id: 'wins-1', scene: 'family-wins', ring: 'tier', tier: 'bronze', name: 'First Win', description: 'Won 1 valid race', xpLabel: '+25 XP', dateLabel: '3 Oct 2026' },
-  { ...base, id: 'wins-5', scene: 'family-wins', ring: 'tier', tier: 'silver', name: 'Contender', description: 'Won 5 valid races', xpLabel: '+50 XP', dateLabel: '20 Oct 2026' },
-  { ...base, id: 'wins-25', scene: 'family-wins', ring: 'tier', tier: 'gold', name: 'Serial Winner', description: 'Won 25 valid races', xpLabel: '+125 XP', dateLabel: '2 Nov 2026' },
-  { ...base, id: 'wins-50', scene: 'family-wins', ring: 'tier', tier: 'platinum', name: 'Dominator', description: 'Won 50 valid races', xpLabel: '+250 XP', locked: true, progressPct: 62, count: 0 },
-  { ...base, id: 'wins-100', scene: 'family-wins', ring: 'tier', tier: 'legendary', name: 'Legend', description: 'Won 100 valid races', xpLabel: '+500 XP', locked: true, progressPct: 31, count: 0 },
+  { ...base, id: 'wins-1', scene: 'family-wins', ring: 'tier', tier: 'bronze', name: 'First Win', description: 'Won 1 race', xpLabel: '+25 XP', dateLabel: '3 Oct 2026' },
+  { ...base, id: 'wins-5', scene: 'family-wins', ring: 'tier', tier: 'silver', name: 'Contender', description: 'Won 5 races', xpLabel: '+50 XP', dateLabel: '20 Oct 2026' },
+  { ...base, id: 'wins-25', scene: 'family-wins', ring: 'tier', tier: 'gold', name: 'Serial Winner', description: 'Won 25 races', xpLabel: '+125 XP', dateLabel: '2 Nov 2026' },
+  { ...base, id: 'wins-50', scene: 'family-wins', ring: 'tier', tier: 'platinum', name: 'Dominator', description: 'Won 50 races', xpLabel: '+250 XP', locked: true, progressPct: 62, count: 0 },
+  { ...base, id: 'wins-100', scene: 'family-wins', ring: 'tier', tier: 'legendary', name: 'Legend', description: 'Won 100 races', xpLabel: '+500 XP', locked: true, progressPct: 31, count: 0 },
 ];
 
 export const SAMPLE_GRID: BadgeItem[] = [
